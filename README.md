@@ -1,97 +1,89 @@
-# Mouseion (nome provisório)
+# Mouseion
 
-Catálogo dos museus brasileiros com registro pessoal de visitas.
+Mouseion is a catalog of Brazilian museums and a place to keep track of the ones you have visited.
 
-Os museus vêm do **Cadastro Nacional de Museus** (plataforma [MuseusBR](https://cadastro.museus.gov.br/), Ibram). Fotos, resumos e alguns dados históricos vêm do Wikidata, da Wikipédia e do Wikimedia Commons. O usuário consulta o catálogo, abre a ficha de cada museu, marca os que quer visitar e registra as visitas num livro numerado. Os dados pessoais ficam no `localStorage` do navegador e podem ser exportados em JSON.
+Brazil has more than four thousand registered museums, from large institutions like MASP in São Paulo to one-room local history collections in towns of a few thousand people. The Brazilian Institute of Museums (Ibram) keeps an official registry of all of them, the [Cadastro Nacional de Museus](https://cadastro.museus.gov.br/). It is a rich source, but it was built for administration, not for someone trying to decide where to go on a Saturday afternoon. Mouseion takes that registry, adds what other open sources know about each museum, and presents it as something you can browse, search and plan visits with.
 
-## Estrutura
+The name comes from the Greek *mouseion*, the "seat of the Muses", which gave us the word *museum*. It is a working title.
 
-```
-index.html
-icon.svg
-css/style.css
-js/
-  storage.js    livro de visitas e lista; migração dos formatos antigos; importar/exportar
-  dados.js      leitura de dados/museus.json e das fichas por UF
-  map.js        mapa (Leaflet + OpenStreetMap)
-  app.js        interface
-dados/          gerado pelos scripts, não editar à mão
-  museus.json   índice de todos os museus (id, nome, município, UF, coordenadas, área, situação, tipo, entrada, foto)
-  uf/XX.json    fichas completas, carregadas quando um museu é aberto
-  sobre.json    data da coleta e totais
-scripts/
-  coletar_museusbr.py     1º passo: cadastro do Ibram
-  enriquecer_wikidata.py  2º passo: Wikidata, Commons e Wikipédia
-  enriquecer_osm.py       3º passo: horários semanais e OpenStreetMap
-  horarios.py             leitura de horários (texto do cadastro e opening_hours)
-  comum.py                rede, cache, correspondência entre fontes
-.github/workflows/atualizar-dados.yml   coleta semanal automática
-```
+The interface is in Portuguese, since the content and the audience are Brazilian.
 
-## Rodar localmente
+## What you can do with it
 
-O site carrega os arquivos de `dados/` com `fetch`, então precisa ser aberto por um servidor (abrir o `index.html` direto do disco não funciona):
+- **Browse and search** all 4,155 museums in the registry by name, city, state or theme. By default the list shows only museums that are open; closed and virtual ones are one checkbox away.
+- **See which museums are open right now.** About half of the museums have weekly opening hours that Mouseion could read reliably, and for those it tells you whether they are open, until when, and when they open next, in the museum's own time zone.
+- **Filter by free admission** (3,600+ museums are free or ask for a voluntary contribution) or by museums that have a photo.
+- **Open a museum's record** to see its photo, a summary from Wikipedia, opening hours for the week, address, accessibility, founding year, architect and annual visitors when known, plus the museums within 5 km.
+- **Use the map** to see everything at once, or find what is near you.
+- **Keep a visit log.** Each visit you record gets a sequential number, like an entry in a museum's accession register. You can rate visits and write notes, keep a "want to visit" list, and see the states you have been to stamped on a grid of all 27.
+
+Your log stays in your browser. You can export it as a JSON file and import it on another device. Accounts and syncing are planned but not built yet.
+
+## The look
+
+The design borrows from objects you find in museums rather than from app templates: the catalog entries look like wall labels, a museum's page is laid out like a typed catalog card on ruled paper, your visits are kept in a numbered ledger, and visited states get a purple rubber stamp. Two typefaces do all the work: Archivo for text and Courier Prime for numbers, dates and catalog fields.
+
+## Where the data comes from
+
+| Source | What it provides |
+|---|---|
+| [Cadastro Nacional de Museus](https://cadastro.museus.gov.br/) (Ibram) | The list of museums, location, status, type, theme, opening hours as written by the museum, admission, accessibility, contact |
+| [Wikidata](https://www.wikidata.org/) | Founding year, architect, annual visitors, and the link to photos and articles |
+| [Wikimedia Commons](https://commons.wikimedia.org/) | Photos, shown with author and license |
+| [Wikipedia](https://pt.wikipedia.org/) (Portuguese) | Short summaries, linked to the full article |
+| [OpenStreetMap](https://www.openstreetmap.org/) | Opening hours where the registry has none usable, and the base map |
+
+Some honest notes on how reliable this is:
+
+- **The registry is self-reported.** Each museum fills in its own entry, and some entries are years out of date. Corrections belong in the registry itself.
+- **Linking museums to Wikidata is a best guess.** The current registry and Wikidata share no common identifier, so Mouseion matches them by location and name. The rules are deliberately strict (two museums with similar names a few blocks apart, like the Museu de Arte de São Paulo and the Museu de Arte Sacra de São Paulo, are not merged), and 2,045 museums ended up linked. Some links will still be wrong; every museum page links to the Wikidata item it used, so mistakes are easy to spot.
+- **Opening hours are read from free text.** Museums write their hours in their own words ("De terça a domingo, das 9h às 17h"). Mouseion only accepts a text if it understands all of it; anything like "by appointment", "some Saturdays" or "temporarily" makes it skip the text rather than guess. That covers about 65% of the texts. Public holidays are not taken into account, so check with the museum before you go.
+
+## Running it locally
+
+There is no build step. The site loads its data with `fetch`, so it needs to be served rather than opened as a file:
 
 ```
 python -m http.server 5501
 ```
 
-e acessar `http://localhost:5501`. O Live Server do VS Code também serve.
+Then open `http://localhost:5501`. VS Code's Live Server works too.
 
-## Atualizar os dados
+## Updating the data
 
-```
-python scripts/coletar_museusbr.py            # usa as páginas em cache, se houver
-python scripts/coletar_museusbr.py --renovar  # baixa tudo de novo (cerca de 12 minutos)
-```
-
-O script usa a API REST do Tainacan, o sistema em que roda o MuseusBR (`/wp-json/tainacan/v2/collection/208/items`). Ele pede só os campos usados no site e grava as páginas brutas em `scripts/.cache/`, que fica fora do git. Depois disso normaliza os registros e gera os arquivos de `dados/`. O servidor devolve no máximo 96 itens por página, então o script pede 50.
-
-Depois, o cruzamento com o Wikidata:
+The files in `dados/` are generated by three Python scripts that use only the standard library. Run them in this order:
 
 ```
-python scripts/enriquecer_wikidata.py            # usa as respostas em cache
-python scripts/enriquecer_wikidata.py --renovar
+python scripts/coletar_museusbr.py      # registry, about 12 minutes from scratch
+python scripts/enriquecer_wikidata.py   # Wikidata, Commons and Wikipedia
+python scripts/enriquecer_osm.py        # opening hours and OpenStreetMap
 ```
 
-O cadastro atual e o Wikidata não compartilham nenhum código (a propriedade P4401 do Wikidata usa os IDs da plataforma antiga). Por isso, cada item é associado a um museu do cadastro pela distância e pelo nome:
-- até 300 m: mais da metade das palavras distintivas em comum, sem contar município e estado e tolerando pequenas diferenças de grafia;
-- até 3 km: palavras distintivas quase iguais (Jaccard ≥ 0,8), ou um nome contém o outro por inteiro;
-- sem coordenada: nome idêntico a um único museu do cadastro.
+Each script caches what it downloads in `scripts/.cache/` and reuses it on the next run; add `--renovar` to fetch everything again. The matches chosen for Wikidata and OpenStreetMap are written to `scripts/.cache/correspondencias*.tsv` for review.
 
-As regras foram ajustadas para não associar museus vizinhos de nome parecido (por exemplo, "Museu de Arte de São Paulo" e "Museu de Arte Sacra de São Paulo"). Os pares escolhidos ficam em `scripts/.cache/correspondencias.tsv`, para conferência.
+A GitHub Actions workflow (`.github/workflows/atualizar-dados.yml`) can run all three every Monday and commit the result.
 
-Por último, os horários:
+A few technical details that took some digging:
+
+- The registry runs on [Tainacan](https://tainacan.org/), which exposes a REST API at `/wp-json/tainacan/v2/collection/208/items`. The server caps pages at 96 items regardless of what you ask for but computes offsets from the requested size, so asking for 100 silently skips records. The script asks for 50.
+- Wikidata's property P4401 points to IDs from the previous version of the registry, not the current one, which is why matching falls back to location and name.
+- Coordinates are checked against the bounding box of the state the museum declares; 28 that pointed somewhere else entirely were dropped.
+
+## Project layout
 
 ```
-python scripts/enriquecer_osm.py            # usa o OpenStreetMap em cache
-python scripts/enriquecer_osm.py --renovar
+index.html, css/, js/     the site (plain HTML, CSS and JavaScript, Leaflet for the map)
+dados/                    generated data: an index of all museums plus one file per state
+scripts/                  the data pipeline
 ```
 
-O horário que o museu informa ao cadastro é texto livre ("De terça a domingo, das 9h às 17h"). `horarios.py` transforma esse texto numa semana estruturada e só aceita o texto se entender tudo. Qualquer palavra fora do previsto ("mediante agendamento", "alguns sábados", "temporariamente", nomes de mês) faz o texto ser recusado, para não indicar "aberto agora" errado. Cerca de 65% dos textos são aceitos. Quando o cadastro não tem horário interpretável, usa-se a etiqueta `opening_hours` do OpenStreetMap. A associação com o OSM usa primeiro a etiqueta `wikidata` dos pontos e depois as mesmas regras de local e nome do Wikidata. Os pares ficam em `scripts/.cache/correspondencias-osm.tsv`.
+## What's next
 
-Os três passos só usam a biblioteca padrão do Python e precisam rodar nesta ordem. Para publicar no GitHub, o workflow `atualizar-dados.yml` roda os três toda segunda-feira e faz commit se houver mudanças.
+- Accounts and syncing across devices
+- Public holidays in the "open now" calculation
+- Logging exhibitions, not only museums
+- Contributing the registry–Wikidata matches back to Wikidata, so other projects don't have to redo this work
 
-## Decisões
+## Licenses and credits
 
-- **Fonte principal: MuseusBR, não OpenStreetMap.** O cadastro do Ibram tem situação (aberto, fechado, em implantação), tipo, temática, horário, entrada, acessibilidade e código oficial. A primeira versão consultava a API Overpass a partir do navegador, com dados incompletos e limite de requisições.
-- **Arquivos estáticos.** Os dados são coletados uma vez por semana e servidos junto com o site. Nada depende de uma API externa no momento do uso, exceto as imagens do mapa.
-- **Por padrão, só museus abertos.** Fechados, em implantação e virtuais aparecem quando a opção é marcada.
-- **Livro de visitas numerado.** Cada visita recebe um número de ordem que não muda, como no livro de tombo de um museu. É possível registrar mais de uma visita ao mesmo museu. Cada registro guarda uma cópia do nome, do município e da UF.
-
-## Próximos passos
-
-1. Feriados nacionais e estaduais no cálculo de "aberto agora".
-2. Devolver ao Wikidata as correspondências encontradas. Uma propriedade com o ID do cadastro atual facilitaria o cruzamento para qualquer projeto.
-3. Contas e sincronização entre aparelhos.
-4. Registro de exposições, além de museus.
-
-## Licenças dos dados
-
-- Cadastro Nacional de Museus: dados públicos do Ibram. Verificar e citar a licença antes de publicar.
-- Wikidata: CC0.
-- Resumos da Wikipédia: CC BY-SA 4.0, com link para o verbete na ficha.
-- Fotos do Wikimedia Commons: licença de cada arquivo, com autor e licença exibidos junto da foto.
-- Mapa: © colaboradores do OpenStreetMap (ODbL).
-
-“Mouseion” é um nome provisório. Antes do lançamento, verificar nome, domínio e marca.
+Museum data comes from Ibram's Cadastro Nacional de Museus. Wikidata content is CC0. Wikipedia summaries are CC BY-SA 4.0 and link to their articles. Photos from Wikimedia Commons keep their own licenses, shown next to each photo. Map data © OpenStreetMap contributors (ODbL).

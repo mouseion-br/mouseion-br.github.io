@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#efede7">
+  <meta name="description" content="Catálogo dos museus brasileiros a partir do Cadastro Nacional de Museus, com registro pessoal de visitas.">
+  <title>Mouseion — museus do Brasil</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&amp;family=Courier+Prime:wght@400;700&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <header class="topo">
+    <a class="marca" href="#catalogo">Mouseion</a>
+    <nav aria-label="Seções">
+      <a href="#catalogo">Catálogo</a>
+      <a href="#livro">Livro de visitas <span id="contador-livro" class="contador">0</span></a>
+      <a href="#lista">Quero visitar <span id="contador-lista" class="contador">0</span></a>
+      <a href="#sobre">Sobre os dados</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="abertura" id="catalogo" aria-labelledby="titulo-catalogo">
+      <div class="abertura-texto">
+        <h1 id="titulo-catalogo">Museus do Brasil</h1>
+        <p class="total"><span id="total-museus">—</span> registros do Cadastro Nacional de Museus</p>
+      </div>
+      <form class="busca" id="busca" role="search">
+        <label class="campo campo-texto">
+          <span>Nome ou município</span>
+          <input id="termo" type="search" autocomplete="off" placeholder="ex.: Pelotas, Museu Júlio de Castilhos">
+        </label>
+        <label class="campo">
+          <span>Área</span>
+          <select id="area"><option value="">Todas</option></select>
+        </label>
+        <label class="campo">
+          <span>Ordem</span>
+          <select id="ordem">
+            <option value="local">UF e município</option>
+            <option value="nome">Nome</option>
+            <option value="distancia">Distância</option>
+          </select>
+        </label>
+        <button class="botao" id="perto" type="button">Perto de mim</button>
+      </form>
+      <div class="opcoes">
+        <label class="opcao"><input id="aberto-agora" type="checkbox"> Aberto agora</label>
+        <label class="opcao"><input id="gratuita" type="checkbox"> Só entrada gratuita</label>
+        <label class="opcao"><input id="com-foto" type="checkbox"> Só com foto</label>
+        <label class="opcao"><input id="todos-status" type="checkbox"> Incluir fechados e virtuais</label>
+      </div>
+    </section>
+
+    <section class="fichario" aria-label="Filtrar por estado">
+      <div class="gavetas" id="gavetas"></div>
+    </section>
+
+    <section class="resultado" aria-live="polite">
+      <div class="resultado-topo">
+        <p id="resumo" class="resumo">Carregando o cadastro…</p>
+        <button class="botao-texto acaso" id="acaso" type="button">Ficha ao acaso</button>
+        <div class="alternar" role="group" aria-label="Forma de exibição">
+          <button type="button" data-vista="lista" aria-pressed="true">Lista</button>
+          <button type="button" data-vista="mapa" aria-pressed="false">Mapa</button>
+        </div>
+      </div>
+      <div class="painel-mapa" id="painel-mapa" hidden>
+        <div id="mapa" aria-label="Mapa dos museus"></div>
+        <p class="legenda-mapa"><span><i class="ponto ponto-aberto"></i>aberto</span><span><i class="ponto ponto-outros"></i>fechado ou virtual</span><span><i class="ponto ponto-lista"></i>quero visitar</span><span><i class="ponto ponto-visitado"></i>visitado</span></p>
+      </div>
+      <ol class="etiquetas" id="etiquetas"></ol>
+      <button class="botao-texto" id="mais" type="button" hidden></button>
+    </section>
+
+    <section class="livro" id="livro" aria-labelledby="titulo-livro">
+      <header class="secao-topo">
+        <h2 id="titulo-livro">Livro de visitas</h2>
+        <p id="livro-resumo" class="resumo"></p>
+      </header>
+      <div class="carimbos" id="carimbos" aria-label="Estados visitados"></div>
+      <div class="tabela-livro">
+        <table>
+          <thead><tr><th scope="col">Nº</th><th scope="col">Data</th><th scope="col">Museu</th><th scope="col">Local</th><th scope="col">Nota</th><th scope="col">Observações</th></tr></thead>
+          <tbody id="registros"></tbody>
+        </table>
+      </div>
+      <div class="arquivo">
+        <button class="botao-texto" id="exportar" type="button">Exportar dados (JSON)</button>
+        <label class="botao-texto">Importar dados<input id="importar" type="file" accept="application/json,.json" hidden></label>
+      </div>
+    </section>
+
+    <section class="quero" id="lista" aria-labelledby="titulo-lista">
+      <header class="secao-topo"><h2 id="titulo-lista">Quero visitar</h2></header>
+      <ul class="quero-lista" id="quero-lista"></ul>
+    </section>
+
+    <section class="sobre" id="sobre" aria-labelledby="titulo-sobre">
+      <header class="secao-topo"><h2 id="titulo-sobre">Sobre os dados</h2></header>
+      <div class="sobre-texto">
+        <p>Os museus listados vêm do <a href="https://cadastro.museus.gov.br/" target="_blank" rel="noopener">Cadastro Nacional de Museus</a>, mantido pelo Instituto Brasileiro de Museus (Ibram) na plataforma MuseusBR. As informações são declaradas pelos próprios museus e podem estar desatualizadas. Correções devem ser feitas no cadastro.</p>
+        <p id="sobre-coleta"></p>
+        <p>Fotos, resumos, ano de fundação, arquitetos e números de visitação vêm do <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a>, da <a href="https://pt.wikipedia.org/" target="_blank" rel="noopener">Wikipédia</a> e do <a href="https://commons.wikimedia.org/" target="_blank" rel="noopener">Wikimedia Commons</a>. Como não há um código comum entre o cadastro e o Wikidata, cada museu foi associado ao item correspondente pela localização e pelo nome. Pode haver associações erradas. Cada ficha leva ao item usado. Os textos da Wikipédia estão sob licença CC BY-SA. Autor e licença de cada foto aparecem junto dela.</p>
+        <p id="sobre-wikidata"></p>
+        <p>O horário semanal e a indicação “aberto agora” vêm da leitura automática do texto de horário que cada museu informou ao cadastro. Quando esse texto não pôde ser lido com segurança (por exemplo, “mediante agendamento” ou “alguns sábados”), usa-se o horário do <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a>, se houver. Feriados não são considerados. Confirme com o museu antes de ir.</p>
+        <p id="sobre-horarios"></p>
+        <p>O livro de visitas e a lista ficam guardados apenas neste navegador. Use “Exportar dados” para fazer uma cópia.</p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <span>Mouseion</span>
+    <span>Dados: <a href="https://cadastro.museus.gov.br/" target="_blank" rel="noopener">Ibram / MuseusBR</a>, <a href="https://www.wikidata.org/" target="_blank" rel="noopener">Wikidata</a>, <a href="https://pt.wikipedia.org/" target="_blank" rel="noopener">Wikipédia</a> · Mapa: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a></span>
+  </footer>
+
+  <dialog id="dialogo-ficha" class="dialogo-ficha" aria-labelledby="ficha-nome">
+    <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
+    <div id="ficha"></div>
+  </dialog>
+
+  <dialog id="dialogo-visita" class="dialogo-visita" aria-labelledby="visita-titulo">
+    <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
+    <form id="form-visita" method="dialog">
+      <p class="rotulo" id="visita-numero"></p>
+      <h2 id="visita-titulo"></h2>
+      <label class="campo"><span>Data</span><input id="visita-data" type="date" required></label>
+      <fieldset class="campo">
+        <legend>Nota</legend>
+        <div class="notas" id="notas">
+          <label><input type="radio" name="nota" value="0" checked><span>—</span></label>
+          <label><input type="radio" name="nota" value="1"><span>1</span></label>
+          <label><input type="radio" name="nota" value="2"><span>2</span></label>
+          <label><input type="radio" name="nota" value="3"><span>3</span></label>
+          <label><input type="radio" name="nota" value="4"><span>4</span></label>
+          <label><input type="radio" name="nota" value="5"><span>5</span></label>
+        </div>
+      </fieldset>
+      <label class="campo"><span>Observações</span><textarea id="visita-obs" rows="5" placeholder="Exposições vistas, obras, com quem foi…"></textarea></label>
+      <div class="acoes">
+        <button class="botao" type="submit">Registrar no livro</button>
+        <button class="botao-texto perigo" id="visita-excluir" type="button" hidden>Excluir registro</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div class="aviso" id="aviso" role="status"></div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="js/storage.js"></script>
+  <script src="js/dados.js"></script>
+  <script src="js/map.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,77 @@
+{
+  "fonte": "Cadastro Nacional de Museus — plataforma MuseusBR (Ibram)",
+  "url": "https://cadastro.museus.gov.br/",
+  "coletado_em": "2026-11-07",
+  "total": 4155,
+  "com_coordenadas": 4009,
+  "coordenadas": {
+    "fora da UF declarada": 28,
+    "vazia ou ilegível": 118
+  },
+  "status": {
+    "Aberto": 3775,
+    "Fechado": 380
+  },
+  "areas": {
+    "História": 1971,
+    "(vazio)": 624,
+    "Artes e arquitetura": 559,
+    "Ciências naturais e exatas": 520,
+    "Antropologia e arqueologia": 240,
+    "Educação, esporte e lazer": 101,
+    "Comunicação e transporte": 75,
+    "Produção de bens e serviços": 33,
+    "Defesa e segurança": 32
+  },
+  "tipos": {
+    "Clássico/Tradicional": 3227,
+    "(vazio)": 404,
+    "Museu de Território/Ecomuseu": 190,
+    "Jardim zoológico, botânico, herbário, oceanário ou planetário": 129,
+    "Unidade de conservação da natureza": 117,
+    "Virtual": 82,
+    "Museu itinerante": 6
+  },
+  "por_uf": {
+    "AC": 24,
+    "AL": 70,
+    "AM": 48,
+    "AP": 11,
+    "BA": 196,
+    "CE": 186,
+    "DF": 90,
+    "ES": 90,
+    "GO": 86,
+    "MA": 55,
+    "MG": 507,
+    "MS": 61,
+    "MT": 58,
+    "PA": 65,
+    "PB": 107,
+    "PE": 153,
+    "PI": 35,
+    "PR": 317,
+    "RJ": 352,
+    "RN": 93,
+    "RO": 18,
+    "RR": 4,
+    "RS": 504,
+    "SC": 265,
+    "SE": 35,
+    "SP": 703,
+    "TO": 22
+  },
+  "wikidata": {
+    "itens_no_wikidata": 3324,
+    "correspondencias": 2045,
+    "com_foto": 564,
+    "com_wikipedia": 596
+  },
+  "osm": {
+    "pontos_no_osm": 2049,
+    "correspondencias": 920,
+    "horario_cadastro": 1930,
+    "horario_osm": 84,
+    "coordenadas_osm": 0
+  }
+}

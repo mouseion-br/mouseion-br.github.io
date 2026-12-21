@@ -1,3 +1,6 @@
 # Build artefacts
 __pycache__/
 scripts/.cache/
+
+# Editor
+.vscode/

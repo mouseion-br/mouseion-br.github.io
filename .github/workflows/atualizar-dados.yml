@@ -1,0 +1,36 @@
+name: Atualizar dados do MuseusBR
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"   # segundas, 03h no horário de Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  coletar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Coletar cadastro
+        run: python scripts/coletar_museusbr.py --renovar
+      - name: Cruzar com Wikidata, Commons e Wikipédia
+        run: python scripts/enriquecer_wikidata.py --renovar
+      - name: Horários e OpenStreetMap
+        run: python scripts/enriquecer_osm.py --renovar
+      - name: Salvar alterações
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898289+github-actions[bot]@users.noreply.github.com"
+          git add dados/
+          if git diff --cached --quiet; then
+            echo "Sem mudanças no cadastro."
+          else
+            git commit -m "dados: coleta do MuseusBR em $(date -u +%Y-%m-%d)"
+            git push
+          fi

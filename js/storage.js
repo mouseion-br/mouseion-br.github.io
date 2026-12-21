@@ -115,9 +115,21 @@
     return estado;
   }
 
+  /* Junta dois estados sem perder nada: o remoto manda; do local entram os registros que ele não tem. */
+  function mesclar(local, remoto) {
+    const a = normalizar(remoto);
+    const b = normalizar(local);
+    const chave = v => `${v.museu}|${v.data}`;
+    const tem = new Set(a.visitas.map(chave));
+    for (const v of b.visitas) if (!tem.has(chave(v))) a.visitas.push({ ...v, n: a.visitas.some(x => x.n === v.n) ? 0 : v.n });
+    const noRemoto = new Set(a.lista.map(i => i.museu));
+    for (const i of b.lista) if (!noRemoto.has(i.museu)) a.lista.push(i);
+    return normalizar(a);
+  }
+
   function proximoNumero(estado) {
     return estado.visitas.reduce((maior, v) => Math.max(maior, v.n), 0) + 1;
   }
 
-  window.MouseionStorage = { load, save, exportFile, importFile, proximoNumero };
+  window.MouseionStorage = { load, save, exportFile, importFile, proximoNumero, mesclar, normalizar };
 })();

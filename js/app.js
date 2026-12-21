@@ -59,6 +59,81 @@
   function salvar() {
     S.save(estado);
     renderPessoal();
+    agendarEnvio();
+  }
+
+  /* ------------------------------------------------------------ conta */
+
+  const Sync = window.MouseionSync;
+  let conta = null;
+  let envio;
+
+  function agendarEnvio() {
+    if (!conta) return;
+    clearTimeout(envio);
+    envio = setTimeout(() => Sync.enviar(estado).catch(erro => {
+      console.warn(erro);
+      aviso('Não foi possível sincronizar. Os dados continuam salvos neste aparelho.');
+    }), 800);
+  }
+
+  function renderConta() {
+    $('#conta-botao').textContent = conta ? 'Conta' : 'Entrar';
+    $('#conta-titulo').textContent = conta ? 'Sua conta' : 'Entrar';
+    $('#conta-texto').textContent = conta
+      ? `Conectado como ${conta.email}. Seus dados são sincronizados automaticamente.`
+      : 'Informe seu e-mail e enviaremos um link de acesso, sem senha. Seu livro de visitas e sua lista passam a ser guardados na conta e ficam iguais em todos os seus aparelhos.';
+    $('#conta-campo').hidden = !!conta;
+    $('#conta-enviar').hidden = !!conta;
+    $('#conta-sair').hidden = !conta;
+  }
+
+  /* No primeiro uso da conta neste aparelho, junta local e remoto; depois, o remoto é a fonte. */
+  async function reconciliar() {
+    const marca = `mouseion-sync-${conta.id}`;
+    try {
+      const remoto = await Sync.buscar();
+      const primeira = !localStorage.getItem(marca);
+      estado = primeira ? S.mesclar(estado, remoto) : S.normalizar(remoto);
+      S.save(estado);
+      localStorage.setItem(marca, '1');
+      renderPessoal();
+      if (museus.length) renderCatalogo(false);
+      if (primeira) await Sync.enviar(estado);
+    } catch (erro) {
+      console.warn(erro);
+      aviso('Não foi possível sincronizar agora.');
+    }
+  }
+
+  async function iniciarConta() {
+    if (!Sync?.disponivel) return;
+    $('#conta-botao').hidden = false;
+    conta = await Sync.iniciar(async usuarioNovo => {
+      conta = usuarioNovo;
+      renderConta();
+      if (conta) { aviso('Você entrou.'); await reconciliar(); }
+      else aviso('Você saiu da conta.');
+    });
+    renderConta();
+    if (conta) reconciliar();
+
+    $('#conta-botao').addEventListener('click', () => $('#dialogo-conta').showModal());
+    $('#conta-sair').addEventListener('click', async () => { await Sync.sair(); $('#dialogo-conta').close(); });
+    $('#form-conta').addEventListener('submit', async evento => {
+      evento.preventDefault();
+      const botao = $('#conta-enviar');
+      botao.disabled = true;
+      try {
+        await Sync.entrar($('#conta-email').value.trim());
+        $('#dialogo-conta').close();
+        aviso('Link enviado. Confira seu e-mail.');
+      } catch (erro) {
+        console.warn(erro);
+        aviso(erro.status === 429 ? 'Muitos pedidos. Espere alguns minutos e tente de novo.' : 'Não foi possível enviar o link.');
+      }
+      botao.disabled = false;
+    });
   }
 
   function visitasDe(id) {
@@ -506,6 +581,7 @@
       estado = await S.importFile(arquivo);
       renderPessoal();
       renderCatalogo(false);
+      agendarEnvio();
       aviso('Dados importados.');
     } catch (erro) {
       console.warn(erro);
@@ -518,6 +594,7 @@
 
   async function iniciar() {
     renderPessoal();
+    iniciarConta();
     try {
       museus = await D.carregar();
     } catch (erro) {

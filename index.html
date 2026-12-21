@@ -21,6 +21,7 @@
       <a href="#livro">Livro de visitas <span id="contador-livro" class="contador">0</span></a>
       <a href="#lista">Quero visitar <span id="contador-lista" class="contador">0</span></a>
       <a href="#sobre">Sobre os dados</a>
+      <button type="button" class="botao-texto" id="conta-botao" hidden>Entrar</button>
     </nav>
   </header>
 
@@ -110,7 +111,7 @@
         <p id="sobre-wikidata"></p>
         <p>O horário semanal e a indicação “aberto agora” vêm da leitura automática do texto de horário que cada museu informou ao cadastro. Quando esse texto não pôde ser lido com segurança (por exemplo, “mediante agendamento” ou “alguns sábados”), usa-se o horário do <a href="https://www.openstreetmap.org/" target="_blank" rel="noopener">OpenStreetMap</a>, se houver. Feriados não são considerados. Confirme com o museu antes de ir.</p>
         <p id="sobre-horarios"></p>
-        <p>O livro de visitas e a lista ficam guardados apenas neste navegador. Use “Exportar dados” para fazer uma cópia.</p>
+        <p>O livro de visitas e a lista ficam guardados neste navegador. Se você entrar com seu e-mail, também são guardados na sua conta e sincronizados entre aparelhos. Use “Exportar dados” para fazer uma cópia.</p>
       </div>
     </section>
   </main>
@@ -150,10 +151,26 @@
     </form>
   </dialog>
 
+  <dialog id="dialogo-conta" class="dialogo-visita" aria-labelledby="conta-titulo">
+    <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
+    <form id="form-conta" method="dialog">
+      <h2 id="conta-titulo">Entrar</h2>
+      <p class="resumo" id="conta-texto">Informe seu e-mail e enviaremos um link de acesso, sem senha. Seu livro de visitas e sua lista passam a ser guardados na conta e ficam iguais em todos os seus aparelhos.</p>
+      <label class="campo" id="conta-campo"><span>E-mail</span><input id="conta-email" type="email" required autocomplete="email"></label>
+      <div class="acoes">
+        <button class="botao" id="conta-enviar" type="submit">Enviar link</button>
+        <button class="botao-texto perigo" id="conta-sair" type="button" hidden>Sair da conta</button>
+      </div>
+    </form>
+  </dialog>
+
   <div class="aviso" id="aviso" role="status"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.1/dist/umd/supabase.js" integrity="sha384-tuevtT+97g9yLeuT/m52ejUJbc0hzsN6MPLiQEccySreiGjrcgk2tMBJR7/l6HGM" crossorigin="anonymous"></script>
+  <script src="js/config.js"></script>
   <script src="js/storage.js"></script>
+  <script src="js/sync.js"></script>
   <script src="js/dados.js"></script>
   <script src="js/map.js"></script>
   <script src="js/app.js"></script>

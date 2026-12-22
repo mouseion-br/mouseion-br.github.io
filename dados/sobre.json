@@ -1,77 +1,77 @@
 {
   "fonte": "Cadastro Nacional de Museus — plataforma MuseusBR (Ibram)",
   "url": "https://cadastro.museus.gov.br/",
-  "coletado_em": "2026-11-07",
-  "total": 4155,
-  "com_coordenadas": 4009,
+  "coletado_em": "2026-12-22",
+  "total": 4161,
+  "com_coordenadas": 4013,
   "coordenadas": {
-    "fora da UF declarada": 28,
-    "vazia ou ilegível": 118
+    "vazia ou ilegível": 121,
+    "fora da UF declarada": 27
   },
   "status": {
-    "Aberto": 3775,
-    "Fechado": 380
+    "Aberto": 3776,
+    "Fechado": 385
   },
   "areas": {
-    "História": 1971,
-    "(vazio)": 624,
-    "Artes e arquitetura": 559,
-    "Ciências naturais e exatas": 520,
+    "História": 1970,
+    "(vazio)": 623,
+    "Artes e arquitetura": 561,
+    "Ciências naturais e exatas": 524,
     "Antropologia e arqueologia": 240,
     "Educação, esporte e lazer": 101,
-    "Comunicação e transporte": 75,
-    "Produção de bens e serviços": 33,
-    "Defesa e segurança": 32
+    "Comunicação e transporte": 76,
+    "Defesa e segurança": 33,
+    "Produção de bens e serviços": 33
   },
   "tipos": {
-    "Clássico/Tradicional": 3227,
-    "(vazio)": 404,
-    "Museu de Território/Ecomuseu": 190,
+    "Clássico/Tradicional": 3228,
+    "(vazio)": 406,
+    "Museu de Território/Ecomuseu": 193,
     "Jardim zoológico, botânico, herbário, oceanário ou planetário": 129,
     "Unidade de conservação da natureza": 117,
-    "Virtual": 82,
-    "Museu itinerante": 6
+    "Virtual": 81,
+    "Museu itinerante": 7
   },
   "por_uf": {
     "AC": 24,
     "AL": 70,
     "AM": 48,
     "AP": 11,
-    "BA": 196,
+    "BA": 197,
     "CE": 186,
     "DF": 90,
     "ES": 90,
     "GO": 86,
     "MA": 55,
-    "MG": 507,
+    "MG": 508,
     "MS": 61,
     "MT": 58,
     "PA": 65,
-    "PB": 107,
+    "PB": 108,
     "PE": 153,
     "PI": 35,
-    "PR": 317,
-    "RJ": 352,
+    "PR": 319,
+    "RJ": 356,
     "RN": 93,
     "RO": 18,
-    "RR": 4,
+    "RR": 3,
     "RS": 504,
-    "SC": 265,
+    "SC": 264,
     "SE": 35,
-    "SP": 703,
+    "SP": 702,
     "TO": 22
   },
   "wikidata": {
-    "itens_no_wikidata": 3324,
-    "correspondencias": 2045,
-    "com_foto": 564,
-    "com_wikipedia": 596
+    "itens_no_wikidata": 3328,
+    "correspondencias": 2042,
+    "com_foto": 565,
+    "com_wikipedia": 595
   },
   "osm": {
-    "pontos_no_osm": 2049,
-    "correspondencias": 920,
-    "horario_cadastro": 1930,
-    "horario_osm": 84,
+    "pontos_no_osm": 2057,
+    "correspondencias": 921,
+    "horario_cadastro": 1925,
+    "horario_osm": 87,
     "coordenadas_osm": 0
   }
 }

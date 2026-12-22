@@ -2,18 +2,18 @@
   "fonte": "Cadastro Nacional de Museus — plataforma MuseusBR (Ibram)",
   "url": "https://cadastro.museus.gov.br/",
   "coletado_em": "2026-12-22",
-  "total": 4161,
-  "com_coordenadas": 4013,
+  "total": 4162,
+  "com_coordenadas": 4014,
   "coordenadas": {
     "vazia ou ilegível": 121,
     "fora da UF declarada": 27
   },
   "status": {
-    "Aberto": 3776,
+    "Aberto": 3777,
     "Fechado": 385
   },
   "areas": {
-    "História": 1970,
+    "História": 1971,
     "(vazio)": 623,
     "Artes e arquitetura": 561,
     "Ciências naturais e exatas": 524,
@@ -24,7 +24,7 @@
     "Produção de bens e serviços": 33
   },
   "tipos": {
-    "Clássico/Tradicional": 3228,
+    "Clássico/Tradicional": 3229,
     "(vazio)": 406,
     "Museu de Território/Ecomuseu": 193,
     "Jardim zoológico, botânico, herbário, oceanário ou planetário": 129,
@@ -58,20 +58,20 @@
     "RS": 504,
     "SC": 264,
     "SE": 35,
-    "SP": 702,
+    "SP": 703,
     "TO": 22
   },
   "wikidata": {
     "itens_no_wikidata": 3328,
-    "correspondencias": 2042,
-    "com_foto": 712,
-    "com_wikipedia": 595
+    "correspondencias": 2043,
+    "com_foto": 713,
+    "com_wikipedia": 596
   },
   "osm": {
-    "pontos_no_osm": 2057,
-    "correspondencias": 921,
-    "horario_cadastro": 1925,
-    "horario_osm": 87,
+    "pontos_no_osm": 2022,
+    "correspondencias": 905,
+    "horario_cadastro": 1926,
+    "horario_osm": 81,
     "coordenadas_osm": 0
   }
 }

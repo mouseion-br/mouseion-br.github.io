@@ -18,6 +18,7 @@ Altera dados/museus.json (coluna "semana" e coordenadas) e dados/uf/*.json.
 import argparse
 import json
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -41,13 +42,17 @@ def baixar_osm():
     import urllib.parse
     import urllib.request
     corpo = urllib.parse.urlencode({"data": CONSULTA}).encode()
-    for servidor in SERVIDORES:
-        try:
-            pedido = urllib.request.Request(servidor, data=corpo, headers={"User-Agent": AGENTE})
-            with urllib.request.urlopen(pedido, timeout=400) as resposta:
-                return json.loads(resposta.read().decode("utf-8"))["elements"]
-        except Exception as erro:  # noqa: BLE001
-            print(f"  {servidor}: {erro}", file=sys.stderr)
+    # Os servidores públicos falham com frequência quando cheios: três rodadas, com pausa.
+    for rodada in range(3):
+        if rodada:
+            time.sleep(120)
+        for servidor in SERVIDORES:
+            try:
+                pedido = urllib.request.Request(servidor, data=corpo, headers={"User-Agent": AGENTE})
+                with urllib.request.urlopen(pedido, timeout=400) as resposta:
+                    return json.loads(resposta.read().decode("utf-8"))["elements"]
+            except Exception as erro:  # noqa: BLE001
+                print(f"  {servidor}: {erro}", file=sys.stderr)
     raise RuntimeError("nenhum servidor Overpass respondeu")
 
 

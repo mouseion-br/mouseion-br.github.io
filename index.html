@@ -133,7 +133,10 @@
     <form id="form-visita" method="dialog">
       <p class="rotulo" id="visita-numero"></p>
       <h2 id="visita-titulo"></h2>
-      <label class="campo"><span>Data</span><input id="visita-data" type="date" required></label>
+      <div>
+        <label class="campo"><span>Data</span><input id="visita-data" type="date" required></label>
+        <label class="opcao"><input id="visita-sem-data" type="checkbox"> Não lembro a data</label>
+      </div>
       <fieldset class="campo">
         <legend>Nota</legend>
         <div class="notas" id="notas">

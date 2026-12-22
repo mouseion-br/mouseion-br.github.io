@@ -540,13 +540,21 @@
     visitaEmEdicao = existente ? { id: existente.id, n } : { museu };
     $('#visita-numero').textContent = `Registro nº ${ordem(existente ? existente.n : S.proximoNumero(estado))}`;
     $('#visita-titulo').textContent = m.nome;
-    $('#visita-data').value = existente?.data || new Date().toISOString().slice(0, 10);
+    $('#visita-data').value = existente ? existente.data : new Date().toLocaleDateString('sv');
+    $('#visita-sem-data').checked = !!existente && !existente.data;
+    ajustarData();
     $('#visita-obs').value = existente?.obs || '';
     const nota = String(existente?.nota || 0);
     document.querySelectorAll('#notas input').forEach(input => { input.checked = input.value === nota; });
     $('#visita-excluir').hidden = !existente;
     $('#dialogo-ficha').close();
     $('#dialogo-visita').showModal();
+  }
+
+  function ajustarData() {
+    const semData = $('#visita-sem-data').checked;
+    $('#visita-data').disabled = semData;
+    if (semData) $('#visita-data').value = '';
   }
 
   function salvarVisita(evento) {
@@ -586,14 +594,15 @@
   function renderCarimbos() {
     const primeiras = {};
     for (const v of [...estado.visitas].sort((a, b) => a.data.localeCompare(b.data))) {
-      if (v.uf && !primeiras[v.uf]) primeiras[v.uf] = v.data;
+      if (v.uf && !primeiras[v.uf]) primeiras[v.uf] = v.data; // fica a primeira data conhecida, se houver
     }
     $('#carimbos').innerHTML = UFS.map((uf, i) => {
       const data = primeiras[uf];
+      const visitado = uf in primeiras;
       const giro = ((i * 37) % 23) - 11;
-      return `<div class="casa${data ? ' carimbada' : ''}" title="${uf}${data ? ` — primeira visita em ${dataCurta(data)}` : ''}">
+      return `<div class="casa${visitado ? ' carimbada' : ''}" title="${uf}${data ? ` — primeira visita em ${dataCurta(data)}` : visitado ? ' — visitado' : ''}">
         <span class="casa-uf">${uf}</span>
-        ${data ? `<span class="carimbo" style="--giro:${giro}deg"><b>${uf}</b><small>${dataCurta(data).slice(3)}</small></span>` : ''}
+        ${visitado ? `<span class="carimbo" style="--giro:${giro}deg"><b>${uf}</b>${data ? `<small>${dataCurta(data).slice(3)}</small>` : ''}</span>` : ''}
       </div>`;
     }).join('');
   }
@@ -704,6 +713,7 @@
     if (location.hash.startsWith('#museu/')) history.replaceState(null, '', location.pathname + location.search);
   });
   $('#form-visita').addEventListener('submit', salvarVisita);
+  $('#visita-sem-data').addEventListener('change', ajustarData);
   $('#visita-excluir').addEventListener('click', excluirVisita);
   $('#exportar').addEventListener('click', () => S.exportFile(estado));
   $('#exportar-csv').addEventListener('click', () => {

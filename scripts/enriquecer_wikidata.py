@@ -13,6 +13,9 @@ correspondência é feita por proximidade e semelhança de nome:
   - item sem coordenada com nome idêntico a um único museu do cadastro.
 As correspondências ficam listadas em scripts/.cache/correspondencias.tsv para conferência.
 
+Museus sem foto no Wikidata recebem a de scripts/fotos_revisadas.tsv, se houver.
+Essa lista é escolhida à mão entre as candidatas de buscar_fotos.py.
+
 Altera dados/museus.json (coluna "foto") e dados/uf/*.json (campos do Wikidata).
 """
 
@@ -200,6 +203,14 @@ def ler_wikipedia(titulos, renovar):
 
 # ---------------------------------------------------------------- gravação
 
+def ler_revisadas():
+    """Fotos conferidas à mão: id do museu -> arquivo no Commons."""
+    arquivo = Path(__file__).resolve().parent / "fotos_revisadas.tsv"
+    if not arquivo.exists():
+        return {}
+    linhas = arquivo.read_text(encoding="utf-8").splitlines()[1:]
+    return {campos[0]: campos[2] for campos in (l.split("\t") for l in linhas) if len(campos) == 3}
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--renovar", action="store_true", help="ignora as respostas em cache")
@@ -212,7 +223,9 @@ def main():
     print(f"  {len(pares)} museus do cadastro com item correspondente")
 
     escolhidos = [itens[qid] for qid, _, _ in pares.values()]
-    commons = ler_commons({i["imagem"] for i in escolhidos if i["imagem"]}, args.renovar)
+    revisadas = ler_revisadas()
+    arquivos = {i["imagem"] for i in escolhidos if i["imagem"]} | set(revisadas.values())
+    commons = ler_commons(arquivos, args.renovar)
     wikipedia = ler_wikipedia({i["artigo"] for i in escolhidos if i["artigo"]}, args.renovar)
 
     linhas_relatorio = ["id\tnome no cadastro\tqid\tnome no wikidata\tpontuacao\tdistancia_km"]
@@ -222,15 +235,16 @@ def main():
             for campo in CAMPOS_WD:
                 ficha.pop(campo, None)
             par = pares.get(ficha["id"])
+            imagem = itens[par[0]]["imagem"] if par else ""
+            foto = commons.get(imagem) or commons.get(revisadas.get(str(ficha["id"])))
+            if foto:
+                ficha["foto"] = foto
+                fotos[ficha["id"]] = foto["arquivo"]
             if not par:
                 continue
             qid, pontuacao, distancia = par
             item = itens[qid]
             ficha["wikidata"] = qid
-            foto = commons.get(item["imagem"])
-            if foto:
-                ficha["foto"] = foto
-                fotos[ficha["id"]] = foto["arquivo"]
             artigo = wikipedia.get(item["artigo"])
             if artigo:
                 ficha["wikipedia"] = artigo

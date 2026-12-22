@@ -63,6 +63,8 @@ python scripts/enriquecer_wikidata.py   # Wikidata, Commons and Wikipedia
 python scripts/enriquecer_osm.py        # opening hours and OpenStreetMap
 ```
 
+Museums with no photo on Wikidata can get one from `scripts/fotos_revisadas.tsv`, a list checked by hand. `python scripts/buscar_fotos.py` searches Wikimedia Commons for candidates; it takes a few hours and adds nothing to the site on its own.
+
 Each script caches downloads in `scripts/.cache/` and reuses them on the next run; add `--renovar` to fetch everything fresh. The Wikidata and OpenStreetMap matches are written to `scripts/.cache/correspondencias*.tsv` for review.
 
 A GitHub Actions workflow (`.github/workflows/atualizar-dados.yml`) runs all three every Monday and commits the result.

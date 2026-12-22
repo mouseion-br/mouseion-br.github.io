@@ -2,7 +2,7 @@
 
 A catalog of Brazilian museums and a personal visit log.
 
-**→ [rodrigosqrt3.github.io/Mouseion](https://rodrigosqrt3.github.io/Mouseion/)**
+**→ [mouseion-br.github.io](https://mouseion-br.github.io/)**
 
 ---
 

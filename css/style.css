@@ -565,7 +565,8 @@ details.ficha-descricao[open] summary { margin-bottom: 6px; }
 .dialogo-visita { width: min(480px, calc(100% - 24px)); }
 #form-visita, #form-conta { display: grid; gap: 16px; padding: 26px 28px; }
 #form-visita h2, #form-conta h2 { margin-top: -10px; padding-right: 30px; font-size: 24px; }
-#form-visita .opcao { margin-top: 8px; }
+.data-partes { display: grid; grid-template-columns: 76px 1fr 96px; gap: 8px; }
+.dica { font-size: 13px; color: var(--grafite); }
 #conta-texto { font-size: 14px; line-height: 1.5; color: var(--grafite); }
 #form-conta .acoes { margin-top: 4px; }
 .topo nav .botao-texto { padding: 0; font: inherit; text-decoration: none; }

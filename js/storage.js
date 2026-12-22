@@ -2,6 +2,7 @@
  *
  * Formato (versão 3):
  *   visitas: [{ id, n, museu, nome, municipio, uf, data, nota, obs }]   n = número de ordem no livro
+ *   data: '', 'AAAA', 'AAAA-MM' ou 'AAAA-MM-DD', conforme o que a pessoa lembra
  *   lista:   [{ museu, nome, municipio, uf }]
  * O nome, município e UF ficam copiados em cada registro para que o livro
  * continue legível mesmo que o museu mude ou saia do cadastro.
@@ -37,7 +38,7 @@
         nome: texto(v.nome),
         municipio: texto(v.municipio),
         uf: texto(v.uf, 2),
-        data: /^\d{4}-\d{2}-\d{2}$/.test(v.data) ? v.data : '',
+        data: typeof v.data === 'string' && /^\d{4}(-(0[1-9]|1[0-2])(-(0[1-9]|[12]\d|3[01]))?)?$/.test(v.data) ? v.data : '',
         nota: Number.isInteger(v.nota) && v.nota >= 1 && v.nota <= 5 ? v.nota : 0,
         obs: texto(v.obs, 4000)
       }));

@@ -133,10 +133,15 @@
     <form id="form-visita" method="dialog">
       <p class="rotulo" id="visita-numero"></p>
       <h2 id="visita-titulo"></h2>
-      <div>
-        <label class="campo"><span>Data</span><input id="visita-data" type="date" required></label>
-        <label class="opcao"><input id="visita-sem-data" type="checkbox"> Não lembro a data</label>
-      </div>
+      <fieldset class="campo">
+        <legend>Data</legend>
+        <div class="data-partes">
+          <input id="visita-dia" type="number" min="1" max="31" inputmode="numeric" placeholder="dia" aria-label="Dia">
+          <select id="visita-mes" aria-label="Mês"><option value="">mês</option><option value="01">Janeiro</option><option value="02">Fevereiro</option><option value="03">Março</option><option value="04">Abril</option><option value="05">Maio</option><option value="06">Junho</option><option value="07">Julho</option><option value="08">Agosto</option><option value="09">Setembro</option><option value="10">Outubro</option><option value="11">Novembro</option><option value="12">Dezembro</option></select>
+          <input id="visita-ano" type="number" min="1900" inputmode="numeric" placeholder="ano" aria-label="Ano">
+        </div>
+        <p class="dica">Preencha só o que lembrar. Pode ficar em branco.</p>
+      </fieldset>
       <fieldset class="campo">
         <legend>Nota</legend>
         <div class="notas" id="notas">

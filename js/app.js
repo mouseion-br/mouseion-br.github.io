@@ -44,10 +44,9 @@
   const local = m => [m.municipio, m.uf].filter(Boolean).join(', ');
   const km = valor => `${valor < 10 ? valor.toFixed(1).replace('.', ',') : Math.round(valor)} km`;
 
+  /* Aceita data parcial: ano, mês e ano, ou completa. */
   function dataCurta(iso) {
-    if (!iso) return '—';
-    const [a, m, d] = iso.split('-');
-    return `${d}/${m}/${a}`;
+    return iso ? iso.split('-').reverse().join('/') : '—';
   }
 
   function aviso(mensagem) {
@@ -540,9 +539,12 @@
     visitaEmEdicao = existente ? { id: existente.id, n } : { museu };
     $('#visita-numero').textContent = `Registro nº ${ordem(existente ? existente.n : S.proximoNumero(estado))}`;
     $('#visita-titulo').textContent = m.nome;
-    $('#visita-data').value = existente ? existente.data : new Date().toLocaleDateString('sv');
-    $('#visita-sem-data').checked = !!existente && !existente.data;
-    ajustarData();
+    const [ano = '', mes = '', dia = ''] = (existente ? existente.data : new Date().toLocaleDateString('sv')).split('-');
+    $('#visita-ano').value = ano;
+    $('#visita-ano').max = new Date().getFullYear();
+    $('#visita-mes').value = mes;
+    $('#visita-dia').value = dia ? Number(dia) : '';
+    conferirData();
     $('#visita-obs').value = existente?.obs || '';
     const nota = String(existente?.nota || 0);
     document.querySelectorAll('#notas input').forEach(input => { input.checked = input.value === nota; });
@@ -551,16 +553,24 @@
     $('#dialogo-visita').showModal();
   }
 
-  function ajustarData() {
-    const semData = $('#visita-sem-data').checked;
-    $('#visita-data').disabled = semData;
-    if (semData) $('#visita-data').value = '';
+  /* Dia pede mês, e mês pede ano. A mensagem aparece no campo que falta ou está errado. */
+  function conferirData() {
+    const dia = Number($('#visita-dia').value), mes = $('#visita-mes').value, ano = $('#visita-ano').value;
+    $('#visita-mes').setCustomValidity(dia && !mes ? 'Informe o mês ou apague o dia.' : '');
+    $('#visita-ano').setCustomValidity(mes && !ano ? 'Informe o ano ou apague o mês.' : '');
+    const passa = dia && mes && ano && dia > new Date(Number(ano), Number(mes), 0).getDate();
+    $('#visita-dia').setCustomValidity(passa ? 'Esse mês não tem esse dia.' : '');
+  }
+
+  function dataDigitada() {
+    const dia = $('#visita-dia').value, mes = $('#visita-mes').value, ano = $('#visita-ano').value;
+    return [ano, mes, dia && dia.padStart(2, '0')].filter(Boolean).join('-');
   }
 
   function salvarVisita(evento) {
     evento.preventDefault();
     const dados = {
-      data: $('#visita-data').value,
+      data: dataDigitada(),
       nota: Number(document.querySelector('#notas input:checked')?.value || 0),
       obs: $('#visita-obs').value.trim()
     };
@@ -602,7 +612,7 @@
       const giro = ((i * 37) % 23) - 11;
       return `<div class="casa${visitado ? ' carimbada' : ''}" title="${uf}${data ? ` — primeira visita em ${dataCurta(data)}` : visitado ? ' — visitado' : ''}">
         <span class="casa-uf">${uf}</span>
-        ${visitado ? `<span class="carimbo" style="--giro:${giro}deg"><b>${uf}</b>${data ? `<small>${dataCurta(data).slice(3)}</small>` : ''}</span>` : ''}
+        ${visitado ? `<span class="carimbo" style="--giro:${giro}deg"><b>${uf}</b>${data ? `<small>${dataCurta(data.slice(0, 7))}</small>` : ''}</span>` : ''}
       </div>`;
     }).join('');
   }
@@ -713,7 +723,7 @@
     if (location.hash.startsWith('#museu/')) history.replaceState(null, '', location.pathname + location.search);
   });
   $('#form-visita').addEventListener('submit', salvarVisita);
-  $('#visita-sem-data').addEventListener('change', ajustarData);
+  ['#visita-dia', '#visita-mes', '#visita-ano'].forEach(id => $(id).addEventListener('input', conferirData));
   $('#visita-excluir').addEventListener('click', excluirVisita);
   $('#exportar').addEventListener('click', () => S.exportFile(estado));
   $('#exportar-csv').addEventListener('click', () => {

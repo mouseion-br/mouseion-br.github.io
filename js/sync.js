@@ -18,7 +18,7 @@
       if (!pronto) return;
       const mudou = (novo?.id || null) !== (usuario?.id || null);
       usuario = novo;
-      if (mudou || evento === 'PASSWORD_RECOVERY') aoMudar(usuario, evento);
+      if (mudou || evento === 'PASSWORD_RECOVERY') setTimeout(() => aoMudar(novo, evento), 0);
     });
     const { data } = await db.auth.getSession();
     usuario = data.session?.user || null;
@@ -51,11 +51,11 @@
     if (error) throw error;
   }
 
-  const sair = () => db.auth.signOut();
+  const sair = () => db.auth.signOut({ scope: 'local' }); // só este aparelho
 
   async function buscar() {
     const [v, l] = await Promise.all([
-      db.from('visitas').select('n,museu,nome,municipio,uf,data,nota,obs').order('n'),
+      db.from('visitas').select('id,n,museu,nome,municipio,uf,data,nota,obs').order('n'),
       db.from('lista').select('museu,nome,municipio,uf')
     ]);
     if (v.error) throw v.error;
@@ -67,30 +67,31 @@
     };
   }
 
-  /* Espelha o estado local no servidor: grava tudo e apaga o que não existe mais. */
-  async function enviar(estado) {
-    if (!usuario) return;
+  /* Envia só a diferença entre o que está no servidor (antes) e o que deve ficar (depois).
+   * Só apaga o que estava em "antes", para não atingir o que outro aparelho gravou nesse meio tempo. */
+  async function enviarTabela(tabela, coluna, antes, depois) {
     const id = usuario.id;
-    const visitas = estado.visitas.map(v => ({ ...v, data: v.data || null, user_id: id }));
-    const lista = estado.lista.map(i => ({ ...i, user_id: id }));
+    const anteriores = new Map(antes.map(i => [i[coluna], JSON.stringify(i)]));
+    const ficam = new Set(depois.map(i => i[coluna]));
+    const gravar = depois
+      .filter(i => anteriores.get(i[coluna]) !== JSON.stringify(i))
+      .map(i => ({ ...i, ...('data' in i && { data: i.data || null }), user_id: id }));
+    const apagar = [...anteriores.keys()].filter(k => !ficam.has(k));
 
-    if (visitas.length) {
-      const { error } = await db.from('visitas').upsert(visitas, { onConflict: 'user_id,n' });
+    if (gravar.length) {
+      const { error } = await db.from(tabela).upsert(gravar, { onConflict: `user_id,${coluna}` });
       if (error) throw error;
     }
-    let apagar = db.from('visitas').delete().eq('user_id', id);
-    if (visitas.length) apagar = apagar.not('n', 'in', `(${visitas.map(v => v.n).join(',')})`);
-    let r = await apagar;
-    if (r.error) throw r.error;
-
-    if (lista.length) {
-      const { error } = await db.from('lista').upsert(lista, { onConflict: 'user_id,museu' });
+    if (apagar.length) {
+      const { error } = await db.from(tabela).delete().eq('user_id', id).in(coluna, apagar);
       if (error) throw error;
     }
-    let apagarLista = db.from('lista').delete().eq('user_id', id);
-    if (lista.length) apagarLista = apagarLista.not('museu', 'in', `(${lista.map(i => `"${i.museu.replace(/"/g, '')}"`).join(',')})`);
-    r = await apagarLista;
-    if (r.error) throw r.error;
+  }
+
+  async function enviar(antes, depois) {
+    if (!usuario) return;
+    await enviarTabela('visitas', 'id', antes.visitas, depois.visitas);
+    await enviarTabela('lista', 'museu', antes.lista, depois.lista);
   }
 
   window.MouseionSync = { disponivel: true, iniciar, entrar, criarConta, recuperar, novaSenha, sair, buscar, enviar, usuario: () => usuario };

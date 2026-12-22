@@ -1,7 +1,7 @@
 /* Dados pessoais: livro de visitas e lista "quero visitar", guardados no localStorage.
  *
  * Formato (versão 3):
- *   visitas: [{ n, museu, nome, municipio, uf, data, nota, obs }]   n = número de ordem no livro
+ *   visitas: [{ id, n, museu, nome, municipio, uf, data, nota, obs }]   n = número de ordem no livro
  *   lista:   [{ museu, nome, municipio, uf }]
  * O nome, município e UF ficam copiados em cada registro para que o livro
  * continue legível mesmo que o museu mude ou saia do cadastro.
@@ -18,6 +18,10 @@
     return typeof valor === 'string' ? valor.slice(0, limite) : '';
   }
 
+  function novoId() {
+    return crypto.randomUUID ? crypto.randomUUID() : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+  }
+
   function normalizar(entrada) {
     const base = vazio();
     if (!entrada || typeof entrada !== 'object') return base;
@@ -27,6 +31,7 @@
     base.visitas = visitas
       .filter(v => v && typeof v.museu === 'string')
       .map(v => ({
+        id: typeof v.id === 'string' && /^[\w-]{1,64}$/.test(v.id) ? v.id : novoId(),
         n: Number.isInteger(v.n) && v.n > 0 ? v.n : 0,
         museu: texto(v.museu, 80),
         nome: texto(v.nome),
@@ -72,15 +77,31 @@
     return normalizar({ versao: 3, visitas, lista });
   }
 
-  function load() {
+  /* Cada conta tem a sua cópia neste navegador; sem conta, os dados ficam na chave principal. */
+  const chaveDe = dono => (dono ? `${KEY}:${dono}` : KEY);
+  const chaveBase = dono => `mouseion-base:${dono}`;
+
+  function ler(chave) {
+    const texto = localStorage.getItem(chave);
+    return texto ? normalizar(JSON.parse(texto)) : null;
+  }
+
+  function load(dono) {
     try {
-      const atual = localStorage.getItem(KEY);
-      if (atual) return normalizar(JSON.parse(atual));
-      for (const chave of LEGACY) {
+      const atual = localStorage.getItem(chaveDe(dono));
+      if (atual) {
+        const estado = normalizar(JSON.parse(atual));
+        // Registros de versões anteriores não tinham id: grava para o id não mudar a cada leitura.
+        if (atual.split('"id":').length - 1 < estado.visitas.length) save(estado, dono);
+        return estado;
+      }
+      for (const chave of dono ? [] : LEGACY) {
         const antigo = localStorage.getItem(chave);
         if (antigo) {
           const migrado = normalizar(JSON.parse(antigo));
           save(migrado);
+          // Sem isso os dados antigos voltariam a aparecer depois de ir para uma conta.
+          localStorage.removeItem(chave);
           return migrado;
         }
       }
@@ -90,12 +111,61 @@
     return vazio();
   }
 
-  function save(estado) {
+  function save(estado, dono) {
     try {
-      localStorage.setItem(KEY, JSON.stringify(normalizar(estado)));
+      localStorage.setItem(chaveDe(dono), JSON.stringify(normalizar(estado)));
     } catch (erro) {
       console.warn('Não foi possível salvar os dados locais.', erro);
     }
+  }
+
+  /* A base é o retrato do servidor na última sincronização: o que difere dela ainda não foi enviado. */
+  function lerBase(dono) {
+    try { return ler(chaveBase(dono)); } catch (_) { return null; }
+  }
+
+  function salvarBase(dono, estado) {
+    localStorage.setItem(chaveBase(dono), JSON.stringify(estado));
+  }
+
+  function esquecer(dono) {
+    localStorage.removeItem(chaveDe(dono));
+    localStorage.removeItem(chaveBase(dono));
+  }
+
+  /* Junção de três vias, registro a registro. O que mudou neste aparelho desde a base
+   * (criado, editado ou apagado) vale; no resto, vale o outro lado. */
+  function juntar(base, local, outro, chave, conteudo) {
+    const mapa = itens => new Map(itens.map(i => [chave(i), i]));
+    const b = mapa(base), l = mapa(local), o = mapa(outro);
+    const saida = [];
+    for (const k of new Set([...o.keys(), ...l.keys()])) {
+      const mudouAqui = JSON.stringify(b.get(k)) !== JSON.stringify(l.get(k));
+      const item = mudouAqui ? l.get(k) : o.get(k);
+      if (item) saida.push({ ...item });
+    }
+    if (!conteudo) return saida;
+    // Primeira sincronização: o mesmo registro pode existir dos dois lados com ids diferentes.
+    const repetidos = new Map();
+    for (const i of outro) repetidos.set(conteudo(i), (repetidos.get(conteudo(i)) || 0) + 1);
+    return saida.filter(i => {
+      const c = conteudo(i);
+      if (o.has(chave(i)) || !repetidos.get(c)) return true;
+      repetidos.set(c, repetidos.get(c) - 1);
+      return false;
+    });
+  }
+
+  function mesclar(base, local, outro) {
+    const b = base ? normalizar(base) : vazio();
+    const l = normalizar(local);
+    const o = normalizar(outro);
+    const conteudo = base ? null : v => JSON.stringify([v.museu, v.data, v.nota, v.obs]);
+    return normalizar({
+      versao: 3,
+      visitas: juntar(b.visitas, l.visitas, o.visitas, v => v.id, conteudo),
+      lista: juntar(b.lista, l.lista, o.lista, i => i.museu)
+    });
   }
 
   function exportFile(estado) {
@@ -110,26 +180,12 @@
 
   async function importFile(arquivo) {
     const lido = JSON.parse(await arquivo.text());
-    const estado = normalizar(lido?.dados || lido?.data || lido);
-    save(estado);
-    return estado;
-  }
-
-  /* Junta dois estados sem perder nada: o remoto manda; do local entram os registros que ele não tem. */
-  function mesclar(local, remoto) {
-    const a = normalizar(remoto);
-    const b = normalizar(local);
-    const chave = v => `${v.museu}|${v.data}`;
-    const tem = new Set(a.visitas.map(chave));
-    for (const v of b.visitas) if (!tem.has(chave(v))) a.visitas.push({ ...v, n: a.visitas.some(x => x.n === v.n) ? 0 : v.n });
-    const noRemoto = new Set(a.lista.map(i => i.museu));
-    for (const i of b.lista) if (!noRemoto.has(i.museu)) a.lista.push(i);
-    return normalizar(a);
+    return normalizar(lido?.dados || lido?.data || lido);
   }
 
   function proximoNumero(estado) {
     return estado.visitas.reduce((maior, v) => Math.max(maior, v.n), 0) + 1;
   }
 
-  window.MouseionStorage = { load, save, exportFile, importFile, proximoNumero, mesclar, normalizar };
+  window.MouseionStorage = { load, save, vazio, exportFile, importFile, proximoNumero, mesclar, normalizar, lerBase, salvarBase, esquecer };
 })();

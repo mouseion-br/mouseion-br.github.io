@@ -3,6 +3,7 @@
 
 create table if not exists public.visitas (
   user_id   uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  id        text not null default gen_random_uuid()::text check (char_length(id) <= 64),
   n         integer not null check (n > 0),
   museu     text not null check (char_length(museu) <= 80),
   nome      text not null default '' check (char_length(nome) <= 200),
@@ -11,8 +12,13 @@ create table if not exists public.visitas (
   data      date,
   nota      smallint not null default 0 check (nota between 0 and 5),
   obs       text not null default '' check (char_length(obs) <= 4000),
-  primary key (user_id, n)
+  primary key (user_id, id)
 );
+
+-- Quem criou a tabela na versão anterior (chave por número de ordem): cada visita ganha um id próprio.
+alter table public.visitas add column if not exists id text not null default gen_random_uuid()::text check (char_length(id) <= 64);
+alter table public.visitas drop constraint if exists visitas_pkey;
+alter table public.visitas add constraint visitas_pkey primary key (user_id, id);
 
 create table if not exists public.lista (
   user_id   uuid not null default auth.uid() references auth.users(id) on delete cascade,

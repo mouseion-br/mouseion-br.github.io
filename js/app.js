@@ -14,7 +14,9 @@
   const POR_PAGINA = 60;
 
   let museus = [];
-  let estado = S.load();
+  const DONO = 'mouseion-dono'; // id da conta cujos dados estão na tela
+  let dono = localStorage.getItem(DONO);
+  let estado = S.load(dono);
   let usuario = null;
   let vista = 'lista';
   let limite = POR_PAGINA;
@@ -57,7 +59,8 @@
   }
 
   function salvar() {
-    S.save(estado);
+    estado = S.normalizar(estado); // dá id aos registros novos
+    S.save(estado, dono);
     renderPessoal();
     agendarEnvio();
   }
@@ -67,14 +70,74 @@
   const Sync = window.MouseionSync;
   let conta = null;
   let envio;
+  let fila = Promise.resolve();
 
   function agendarEnvio() {
     if (!conta) return;
     clearTimeout(envio);
-    envio = setTimeout(() => Sync.enviar(estado).catch(erro => {
+    envio = setTimeout(sincronizar, 800);
+  }
+
+  function mostrar(novo) {
+    const mudou = JSON.stringify(novo) !== JSON.stringify(estado);
+    estado = novo;
+    if (!mudou) return;
+    renderPessoal();
+    if (museus.length) renderCatalogo(false);
+  }
+
+  /* Uma sincronização por vez. Se falhar, nada se perde: a diferença para a base vai na próxima. */
+  function sincronizar() {
+    clearTimeout(envio);
+    fila = fila.then(async () => {
+      if (!conta || conta.id !== dono) return true;
+      const id = dono;
+      const remoto = S.normalizar(await Sync.buscar());
+      if (dono !== id) return true;
+      const antes = S.normalizar(estado);
+      const junto = S.mesclar(S.lerBase(id), antes, remoto);
+      await Sync.enviar(remoto, junto);
+      if (dono !== id) return true;
+      const atual = S.mesclar(antes, estado, junto); // inclui o que foi editado durante o envio
+      S.save(atual, id);
+      S.salvarBase(id, junto);
+      mostrar(atual);
+      return true;
+    }).catch(erro => {
       console.warn(erro);
       aviso('Falha ao sincronizar. Os dados continuam salvos neste aparelho.');
-    }), 800);
+      return false;
+    });
+    return fila;
+  }
+
+  /* Passa a mostrar os dados da conta. O que foi registrado sem conta vai junto para ela. */
+  function abrirConta(id) {
+    const semConta = S.load();
+    // Marcas da versão anterior: indicam de quem é a cópia que está na chave sem conta.
+    const marcas = Object.keys(localStorage).filter(k => k.startsWith('mouseion-sync-'));
+    const deOutraConta = marcas.length && !marcas.includes(`mouseion-sync-${id}`);
+    let daConta = S.load(id);
+    if (!deOutraConta && (semConta.visitas.length || semConta.lista.length)) {
+      daConta = S.mesclar(S.vazio(), semConta, daConta);
+      S.save(daConta, id);
+      S.save(S.vazio());
+    }
+    marcas.forEach(k => localStorage.removeItem(k));
+    dono = id;
+    localStorage.setItem(DONO, id);
+    mostrar(daConta);
+  }
+
+  /* Volta aos dados sem conta. A cópia da conta só é apagada se tudo já estiver no servidor. */
+  function fecharConta() {
+    if (!dono) return;
+    clearTimeout(envio);
+    const base = S.lerBase(dono);
+    if (base && JSON.stringify(S.mesclar(base, estado, base)) === JSON.stringify(base)) S.esquecer(dono);
+    dono = null;
+    localStorage.removeItem(DONO);
+    mostrar(S.load());
   }
 
   let modo = 'entrar'; // entrar | criar | nova (definir senha após o link de recuperação)
@@ -112,24 +175,6 @@
     return 'Não deu certo. Tente de novo.';
   }
 
-  /* No primeiro uso da conta neste aparelho, junta local e remoto; depois, o remoto é a fonte. */
-  async function reconciliar() {
-    const marca = `mouseion-sync-${conta.id}`;
-    try {
-      const remoto = await Sync.buscar();
-      const primeira = !localStorage.getItem(marca);
-      estado = primeira ? S.mesclar(estado, remoto) : S.normalizar(remoto);
-      S.save(estado);
-      localStorage.setItem(marca, '1');
-      renderPessoal();
-      if (museus.length) renderCatalogo(false);
-      if (primeira) await Sync.enviar(estado);
-    } catch (erro) {
-      console.warn(erro);
-      aviso('Falha ao sincronizar.');
-    }
-  }
-
   async function iniciarConta() {
     if (!Sync?.disponivel) return;
     $('#conta-botao').hidden = false;
@@ -142,14 +187,23 @@
         return;
       }
       renderConta();
-      if (conta) { aviso('Entrou na conta.'); await reconciliar(); }
-      else aviso('Saiu da conta.');
+      if (conta) { abrirConta(conta.id); aviso('Entrou na conta.'); await sincronizar(); }
+      else { fecharConta(); aviso('Saiu da conta.'); }
     });
     renderConta();
-    if (conta) reconciliar();
+    if (conta) { abrirConta(conta.id); sincronizar(); }
+    else fecharConta();
+
+    window.addEventListener('online', sincronizar);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') sincronizar(); });
 
     $('#conta-botao').addEventListener('click', () => { if (modo === 'nova') modo = 'entrar'; renderConta(); $('#dialogo-conta').showModal(); });
-    $('#conta-sair').addEventListener('click', async () => { await Sync.sair(); $('#dialogo-conta').close(); });
+    $('#conta-sair').addEventListener('click', async () => {
+      const enviado = await sincronizar();
+      if (!enviado && !confirm('Há alterações que ainda não foram enviadas. Elas ficam guardadas neste aparelho até você entrar de novo. Sair mesmo assim?')) return;
+      await Sync.sair();
+      $('#dialogo-conta').close();
+    });
     $('#conta-alternar').addEventListener('click', () => { modo = modo === 'criar' ? 'entrar' : 'criar'; renderConta(); });
     $('#conta-esqueci').addEventListener('click', async () => {
       const email = $('#conta-email').value.trim();
@@ -477,13 +531,13 @@
 
   /* ------------------------------------------------------------ visitas */
 
-  let visitaEmEdicao = null; // { n } ao editar, { museu } ao criar
+  let visitaEmEdicao = null; // { id, n } ao editar, { museu } ao criar
 
   function abrirVisita({ museu, n }) {
     const existente = n ? estado.visitas.find(v => v.n === n) : null;
     const m = existente || D.porId(museu);
     if (!m) return;
-    visitaEmEdicao = existente ? { n } : { museu };
+    visitaEmEdicao = existente ? { id: existente.id, n } : { museu };
     $('#visita-numero').textContent = `Registro nº ${ordem(existente ? existente.n : S.proximoNumero(estado))}`;
     $('#visita-titulo').textContent = m.nome;
     $('#visita-data').value = existente?.data || new Date().toISOString().slice(0, 10);
@@ -502,9 +556,10 @@
       nota: Number(document.querySelector('#notas input:checked')?.value || 0),
       obs: $('#visita-obs').value.trim()
     };
-    if (visitaEmEdicao?.n) {
-      Object.assign(estado.visitas.find(v => v.n === visitaEmEdicao.n), dados);
-      aviso('Registro atualizado.');
+    if (visitaEmEdicao?.id) {
+      const visita = estado.visitas.find(v => v.id === visitaEmEdicao.id);
+      if (visita) Object.assign(visita, dados);
+      aviso(visita ? 'Registro atualizado.' : 'Este registro foi excluído em outro aparelho.');
     } else {
       const m = D.porId(visitaEmEdicao.museu);
       const n = S.proximoNumero(estado);
@@ -518,8 +573,8 @@
   }
 
   function excluirVisita() {
-    if (!visitaEmEdicao?.n || !confirm(`Excluir o registro nº ${ordem(visitaEmEdicao.n)}? A numeração dos demais não muda.`)) return;
-    estado.visitas = estado.visitas.filter(v => v.n !== visitaEmEdicao.n);
+    if (!visitaEmEdicao?.id || !confirm(`Excluir o registro nº ${ordem(visitaEmEdicao.n)}? A numeração dos demais não muda.`)) return;
+    estado.visitas = estado.visitas.filter(v => v.id !== visitaEmEdicao.id);
     salvar();
     renderCatalogo(false);
     $('#dialogo-visita').close();
@@ -672,15 +727,20 @@
     if (!arquivo) return;
     try {
       estado = await S.importFile(arquivo);
-      renderPessoal();
+      salvar();
       renderCatalogo(false);
-      agendarEnvio();
       aviso('Dados importados.');
     } catch (erro) {
       console.warn(erro);
       aviso('Arquivo inválido.');
     }
     evento.target.value = '';
+  });
+
+  window.addEventListener('storage', evento => {
+    if (!evento.key?.startsWith('mouseion')) return;
+    dono = localStorage.getItem(DONO);
+    mostrar(S.load(dono));
   });
 
   /* ------------------------------------------------------------ início */

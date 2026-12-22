@@ -155,10 +155,13 @@
     <button class="fechar" type="button" data-fechar aria-label="Fechar">×</button>
     <form id="form-conta" method="dialog">
       <h2 id="conta-titulo">Entrar</h2>
-      <p class="resumo" id="conta-texto">Informe seu e-mail e enviaremos um link de acesso, sem senha. Seu livro de visitas e sua lista passam a ser guardados na conta e ficam iguais em todos os seus aparelhos.</p>
-      <label class="campo" id="conta-campo"><span>E-mail</span><input id="conta-email" type="email" required autocomplete="email"></label>
+      <p class="resumo" id="conta-texto"></p>
+      <label class="campo" id="conta-campo-email"><span>E-mail</span><input id="conta-email" type="email" required autocomplete="email"></label>
+      <label class="campo" id="conta-campo-senha"><span id="conta-rotulo-senha">Senha</span><input id="conta-senha" type="password" required minlength="8" autocomplete="current-password"></label>
       <div class="acoes">
-        <button class="botao" id="conta-enviar" type="submit">Enviar link</button>
+        <button class="botao" id="conta-enviar" type="submit">Entrar</button>
+        <button class="botao-texto" id="conta-alternar" type="button">Criar conta</button>
+        <button class="botao-texto" id="conta-esqueci" type="button">Esqueci a senha</button>
         <button class="botao-texto perigo" id="conta-sair" type="button" hidden>Sair da conta</button>
       </div>
     </form>

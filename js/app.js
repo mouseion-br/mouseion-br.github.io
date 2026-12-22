@@ -77,15 +77,39 @@
     }), 800);
   }
 
+  let modo = 'entrar'; // entrar | criar | nova (definir senha após o link de recuperação)
+
   function renderConta() {
+    const textos = {
+      entrar: 'Entre para guardar o livro de visitas e a lista na sua conta e tê-los iguais em todos os seus aparelhos.',
+      criar: 'Crie uma conta para guardar o livro de visitas e a lista e tê-los iguais em todos os seus aparelhos. A senha deve ter ao menos 8 caracteres.',
+      nova: 'Escolha a nova senha, com ao menos 8 caracteres.'
+    };
+    const logado = !!conta && modo !== 'nova';
     $('#conta-botao').textContent = conta ? 'Conta' : 'Entrar';
-    $('#conta-titulo').textContent = conta ? 'Sua conta' : 'Entrar';
-    $('#conta-texto').textContent = conta
-      ? `Conectado como ${conta.email}. Seus dados são sincronizados automaticamente.`
-      : 'Informe seu e-mail e enviaremos um link de acesso, sem senha. Seu livro de visitas e sua lista passam a ser guardados na conta e ficam iguais em todos os seus aparelhos.';
-    $('#conta-campo').hidden = !!conta;
-    $('#conta-enviar').hidden = !!conta;
-    $('#conta-sair').hidden = !conta;
+    $('#conta-titulo').textContent = logado ? 'Sua conta' : modo === 'criar' ? 'Criar conta' : modo === 'nova' ? 'Nova senha' : 'Entrar';
+    $('#conta-texto').textContent = logado ? `Conectado como ${conta.email}. Seus dados são sincronizados automaticamente.` : textos[modo];
+    const semEmail = logado || modo === 'nova';
+    $('#conta-campo-email').hidden = semEmail;
+    $('#conta-email').required = !semEmail;
+    $('#conta-campo-senha').hidden = logado;
+    $('#conta-senha').required = !logado;
+    $('#conta-senha').autocomplete = modo === 'entrar' ? 'current-password' : 'new-password';
+    $('#conta-enviar').hidden = logado;
+    $('#conta-enviar').textContent = modo === 'criar' ? 'Criar conta' : modo === 'nova' ? 'Salvar senha' : 'Entrar';
+    $('#conta-alternar').hidden = semEmail;
+    $('#conta-alternar').textContent = modo === 'criar' ? 'Já tenho conta' : 'Criar conta';
+    $('#conta-esqueci').hidden = logado || modo !== 'entrar';
+    $('#conta-sair').hidden = !logado;
+  }
+
+  function mensagemErro(erro) {
+    const m = String(erro?.message || '').toLowerCase();
+    if (erro?.status === 429 || m.includes('rate limit')) return 'Muitos pedidos. Espere alguns minutos e tente de novo.';
+    if (m.includes('invalid login')) return 'E-mail ou senha incorretos.';
+    if (m.includes('not confirmed')) return 'Confirme seu e-mail pelo link que enviamos antes de entrar.';
+    if (m.includes('password')) return 'Senha recusada. Use ao menos 8 caracteres.';
+    return 'Não foi possível concluir. Tente de novo.';
   }
 
   /* No primeiro uso da conta neste aparelho, junta local e remoto; depois, o remoto é a fonte. */
@@ -109,8 +133,14 @@
   async function iniciarConta() {
     if (!Sync?.disponivel) return;
     $('#conta-botao').hidden = false;
-    conta = await Sync.iniciar(async usuarioNovo => {
+    conta = await Sync.iniciar(async (usuarioNovo, evento) => {
       conta = usuarioNovo;
+      if (evento === 'PASSWORD_RECOVERY') {
+        modo = 'nova';
+        renderConta();
+        $('#dialogo-conta').showModal();
+        return;
+      }
       renderConta();
       if (conta) { aviso('Você entrou.'); await reconciliar(); }
       else aviso('Você saiu da conta.');
@@ -118,19 +148,45 @@
     renderConta();
     if (conta) reconciliar();
 
-    $('#conta-botao').addEventListener('click', () => $('#dialogo-conta').showModal());
+    $('#conta-botao').addEventListener('click', () => { if (modo === 'nova') modo = 'entrar'; renderConta(); $('#dialogo-conta').showModal(); });
     $('#conta-sair').addEventListener('click', async () => { await Sync.sair(); $('#dialogo-conta').close(); });
+    $('#conta-alternar').addEventListener('click', () => { modo = modo === 'criar' ? 'entrar' : 'criar'; renderConta(); });
+    $('#conta-esqueci').addEventListener('click', async () => {
+      const email = $('#conta-email').value.trim();
+      if (!email) { $('#conta-email').focus(); return aviso('Informe o e-mail para receber o link.'); }
+      try {
+        await Sync.recuperar(email);
+        aviso('Se o e-mail tiver conta, o link de recuperação foi enviado.');
+      } catch (erro) {
+        console.warn(erro);
+        aviso(mensagemErro(erro));
+      }
+    });
     $('#form-conta').addEventListener('submit', async evento => {
       evento.preventDefault();
       const botao = $('#conta-enviar');
+      const email = $('#conta-email').value.trim();
+      const senha = $('#conta-senha').value;
       botao.disabled = true;
       try {
-        await Sync.entrar($('#conta-email').value.trim());
-        $('#dialogo-conta').close();
-        aviso('Link enviado. Confira seu e-mail.');
+        if (modo === 'nova') {
+          await Sync.novaSenha(senha);
+          modo = 'entrar';
+          renderConta();
+          $('#dialogo-conta').close();
+          aviso('Senha atualizada.');
+        } else if (modo === 'criar') {
+          const entrou = await Sync.criarConta(email, senha);
+          $('#dialogo-conta').close();
+          aviso(entrou ? 'Conta criada.' : 'Conta criada. Confirme seu e-mail pelo link que enviamos.');
+        } else {
+          await Sync.entrar(email, senha);
+          $('#dialogo-conta').close();
+        }
+        $('#conta-senha').value = '';
       } catch (erro) {
         console.warn(erro);
-        aviso(erro.status === 429 ? 'Muitos pedidos. Espere alguns minutos e tente de novo.' : 'Não foi possível enviar o link.');
+        aviso(mensagemErro(erro));
       }
       botao.disabled = false;
     });

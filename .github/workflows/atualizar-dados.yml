@@ -25,12 +25,13 @@ jobs:
         run: python scripts/enriquecer_osm.py --renovar
       - name: Salvar alterações
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898289+github-actions[bot]@users.noreply.github.com"
+          git config user.name "rodrigosqrt3"
+          git config user.email "144546763+rodrigosqrt3@users.noreply.github.com"
           git add dados/
           if git diff --cached --quiet; then
             echo "Sem mudanças no cadastro."
           else
             git commit -m "dados: coleta do MuseusBR em $(date -u +%Y-%m-%d)"
+            git pull --rebase
             git push
           fi

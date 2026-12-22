@@ -1,91 +1,93 @@
 # Mouseion
 
-Catálogo dos museus brasileiros, com registro pessoal de visitas.
+A catalog of Brazilian museums and a personal visit log.
 
 **→ [rodrigosqrt3.github.io/Mouseion](https://rodrigosqrt3.github.io/Mouseion/)**
 
 ---
 
-O Brasil tem mais de quatro mil museus cadastrados, de grandes instituições como o MASP ao acervo de história local de uma cidade de poucos mil habitantes. O Ibram mantém um cadastro oficial de todos eles, o [Cadastro Nacional de Museus](https://cadastro.museus.gov.br/). É uma fonte rica, mas feita para administração, não para quem quer decidir para onde ir num sábado à tarde. O Mouseion pega esse cadastro, cruza com o que outras fontes abertas sabem sobre cada museu, e apresenta tudo numa forma que dá para navegar, buscar e planejar visitas.
+Brazil has over four thousand registered museums, from MASP in São Paulo to a one-room local history collection in a town of a few thousand people. The Brazilian Institute of Museums (Ibram) keeps an official registry of all of them, the [Cadastro Nacional de Museus](https://cadastro.museus.gov.br/). It is a rich source, but it was built for administration. Mouseion takes that registry, adds what other open sources know about each museum, and presents it as something you can actually browse.
 
-O nome vem do grego *mouseion*, "sede das Musas", que deu origem à palavra museu.
+The name comes from the Greek *mouseion*, "seat of the Muses", which gave us the word museum.
 
-## O que dá para fazer
+The interface is in Portuguese, since the content and the audience are Brazilian.
 
-- **Buscar e filtrar** os 4.155 museus do cadastro por nome, cidade, estado ou área temática. Por padrão aparecem só os abertos; os fechados e virtuais ficam a um clique de distância.
-- **Ver quais estão abertos agora.** Pouco menos da metade tem horário semanal que o Mouseion conseguiu ler, e para esses ele mostra se está aberto, até quando, e quando abre a seguir, no fuso do museu.
-- **Filtrar por entrada gratuita** (mais de 3.600 são gratuitos ou pedem contribuição voluntária) ou por museus que têm foto.
-- **Abrir a ficha de cada museu**: foto, resumo da Wikipédia, horários da semana, endereço, acessibilidade, ano de fundação, arquiteto, visitação anual quando disponíveis, e os museus num raio de 5 km.
-- **Ver no mapa** tudo de uma vez, ou o que está perto de você.
-- **Manter um livro de visitas.** Cada visita registrada recebe um número de ordem, como entrada num livro de tombo. Dá para dar nota, escrever observações, manter uma lista "quero visitar" e ver os estados que você já visitou marcados num carimbo roxo.
+## What you can do
 
-Com uma conta, o livro e a lista ficam salvos no servidor e aparecem em qualquer aparelho.
+- **Search and filter** all 4,155 museums by name, city, state or theme. Closed and virtual ones are hidden by default, one checkbox away.
+- **See which museums are open right now.** About half have weekly hours that could be parsed reliably; for those, Mouseion shows whether they are open, until when, and when they open next, in the museum's own time zone.
+- **Filter by free admission** (3,600+ museums are free or ask a voluntary contribution) or by museums that have a photo.
+- **Open any museum's record** to see its photo, a Wikipedia summary, weekly hours, address, accessibility, founding year, architect, annual visitors when available, and the museums within 5 km.
+- **Use the map** to see everything at once, or find what is near you.
+- **Keep a visit log.** Each entry gets a sequential number, like an accession register. You can rate visits, write notes, keep a want-to-visit list, and see the states you have been to stamped on a grid of all 27.
 
-## Aparência
+With an account, the log and the list are saved to the server and show up on any device.
 
-O design se inspira em objetos de museu, não em templates de aplicativo: as entradas do catálogo se parecem com etiquetas de parede, a ficha de cada museu é disposta como uma ficha catalográfica pautada, as visitas ficam num livro numerado, e os estados visitados ganham carimbo. Duas fontes fazem todo o trabalho: Archivo para texto e Courier Prime para números, datas e campos de ficha.
+## Design
 
-## De onde vêm os dados
+The design borrows from museum objects rather than app templates: catalog entries look like wall labels, a museum's page is laid out like a typed catalog card on ruled paper, visits are kept in a numbered ledger, and visited states get a rubber stamp. Two typefaces do all the work: Archivo for text and Courier Prime for numbers, dates and catalog fields.
 
-| Fonte | O que fornece |
+## Data sources
+
+| Source | What it provides |
 |---|---|
-| [Cadastro Nacional de Museus](https://cadastro.museus.gov.br/) (Ibram) | Lista de museus, localização, status, tipo, área, horários, entrada, acessibilidade, contato |
-| [Wikidata](https://www.wikidata.org/) | Ano de fundação, arquiteto, visitação anual e link para fotos e artigos |
-| [Wikimedia Commons](https://commons.wikimedia.org/) | Fotos, mostradas com autor e licença |
-| [Wikipédia](https://pt.wikipedia.org/) (português) | Resumos curtos, com link para o artigo completo |
-| [OpenStreetMap](https://www.openstreetmap.org/) | Horários onde o cadastro não tem um usável, e o mapa base |
+| [Cadastro Nacional de Museus](https://cadastro.museus.gov.br/) (Ibram) | Museum list, location, status, type, theme, hours, admission, accessibility, contact |
+| [Wikidata](https://www.wikidata.org/) | Founding year, architect, annual visitors, links to photos and articles |
+| [Wikimedia Commons](https://commons.wikimedia.org/) | Photos, with author and license |
+| [Wikipedia](https://pt.wikipedia.org/) (Portuguese) | Short summaries, linked to the full article |
+| [OpenStreetMap](https://www.openstreetmap.org/) | Opening hours where the registry has none usable, and the base map |
 
-Algumas ressalvas honestas:
+A few honest caveats:
 
-- **O cadastro é autodeclarado.** Cada museu preenche sua própria entrada, e algumas têm anos de desatualização. Correções precisam ser feitas no próprio cadastro.
-- **A ligação com o Wikidata é uma estimativa.** O cadastro e o Wikidata não compartilham nenhum identificador, então o cruzamento é feito por localização e nome. As regras são propositalmente conservadoras, e 2.045 museus foram associados. Alguns links ainda podem estar errados; a ficha de cada museu leva ao item do Wikidata usado, o que facilita identificar erros.
-- **Os horários são lidos de texto livre.** Os museus escrevem o horário com as próprias palavras ("De terça a domingo, das 9h às 17h"). O Mouseion só aceita o texto se entender tudo; qualquer coisa como "mediante agendamento", "alguns sábados" ou "temporariamente" faz ele ignorar o texto em vez de arriscar. Isso cobre cerca de 65% dos textos. Feriados não são considerados; confirme com o museu antes de ir.
+- **The registry is self-reported.** Each museum fills in its own entry, and some are years out of date. Corrections belong in the registry itself.
+- **Linking to Wikidata is a best guess.** The registry and Wikidata share no common identifier, so matching falls back to location and name. The rules are deliberately strict, and 2,045 museums ended up linked. Some links will still be wrong; each museum page links to the Wikidata item it used.
+- **Opening hours are read from free text.** Museums write their hours in their own words. Mouseion only accepts a text if it understands all of it; anything like "by appointment" or "some Saturdays" makes it skip rather than guess. That covers about 65% of texts. Public holidays are not taken into account — check with the museum before you go.
 
-## Rodando localmente
+## Running locally
 
-Não há etapa de build. O site carrega os dados com `fetch`, então precisa ser servido, não aberto como arquivo:
+No build step. The site loads data with `fetch`, so it needs to be served, not opened as a file:
 
 ```
 python -m http.server 5501
 ```
 
-Abra `http://localhost:5501`. O Live Server do VS Code também funciona.
+Open `http://localhost:5501`. VS Code's Live Server works too.
 
-## Atualizando os dados
+## Updating the data
 
-Os arquivos em `dados/` são gerados por três scripts Python que usam só a biblioteca padrão. Rode na ordem:
-
-```
-python scripts/coletar_museusbr.py      # cadastro, cerca de 12 minutos do zero
-python scripts/enriquecer_wikidata.py   # Wikidata, Commons e Wikipédia
-python scripts/enriquecer_osm.py        # horários e OpenStreetMap
-```
-
-Cada script guarda em cache o que baixa em `scripts/.cache/` e reutiliza na próxima execução. Adicione `--renovar` para buscar tudo de novo. As correspondências escolhidas para Wikidata e OpenStreetMap ficam em `scripts/.cache/correspondencias*.tsv` para revisão.
-
-Um workflow do GitHub Actions (`.github/workflows/atualizar-dados.yml`) roda os três toda segunda-feira e commita o resultado.
-
-Alguns detalhes técnicos que deram trabalho:
-
-- O cadastro roda em [Tainacan](https://tainacan.org/), que expõe uma API REST em `/wp-json/tainacan/v2/collection/208/items`. O servidor limita as páginas a 96 itens independente do que você pedir, mas calcula os offsets pelo tamanho pedido, então pedir 100 pula registros silenciosamente. O script pede 50.
-- A propriedade P4401 do Wikidata aponta para IDs da versão anterior do cadastro, não da atual, daí o cruzamento cair de volta para localização e nome.
-- As coordenadas são checadas contra o polígono do estado declarado pelo museu; 28 que apontavam para outro lugar foram descartadas.
-
-## Estrutura
+The files in `dados/` are generated by three Python scripts using only the standard library. Run them in order:
 
 ```
-index.html, css/, js/     o site (HTML, CSS e JavaScript sem frameworks; Leaflet para o mapa)
-dados/                    dados gerados: índice de todos os museus e um arquivo por estado
-scripts/                  pipeline de dados
-supabase/                 schema do banco (tabelas de visitas e lista, com RLS)
+python scripts/coletar_museusbr.py      # registry, about 12 minutes from scratch
+python scripts/enriquecer_wikidata.py   # Wikidata, Commons and Wikipedia
+python scripts/enriquecer_osm.py        # opening hours and OpenStreetMap
 ```
 
-## Próximos passos
+Each script caches downloads in `scripts/.cache/` and reuses them on the next run; add `--renovar` to fetch everything fresh. The Wikidata and OpenStreetMap matches are written to `scripts/.cache/correspondencias*.tsv` for review.
 
-- Feriados no cálculo de "aberto agora"
-- Registro de exposições, não só de museus
-- Devolver as correspondências cadastro–Wikidata para o próprio Wikidata, para outros projetos não precisarem refazer esse trabalho
+A GitHub Actions workflow (`.github/workflows/atualizar-dados.yml`) runs all three every Monday and commits the result.
 
-## Licenças
+A few things that took some digging:
 
-Dados do cadastro são do Ibram. Conteúdo do Wikidata é CC0. Resumos da Wikipédia são CC BY-SA 4.0 e linkam para os artigos. Fotos do Wikimedia Commons mantêm suas próprias licenças, mostradas junto a cada foto. Dados do mapa © contribuidores do OpenStreetMap (ODbL).
+- The registry runs on [Tainacan](https://tainacan.org/), which exposes a REST API at `/wp-json/tainacan/v2/collection/208/items`. The server caps pages at 96 items regardless of what you request but computes offsets from the requested size, so asking for 100 silently skips records. The script asks for 50.
+- Wikidata's property P4401 points to IDs from an older version of the registry, not the current one, which is why matching falls back to location and name.
+- Coordinates are checked against the bounding box of the state each museum declares; 28 that pointed somewhere else entirely were dropped.
+
+## Layout
+
+```
+index.html, css/, js/     the site (plain HTML, CSS and JavaScript; Leaflet for the map)
+dados/                    generated data: an index of all museums plus one file per state
+scripts/                  the data pipeline
+supabase/                 database schema (visit and wishlist tables, with RLS)
+```
+
+## What's next
+
+- Public holidays in the "open now" calculation
+- Logging exhibitions, not only museums
+- Contributing the registry–Wikidata matches back to Wikidata
+
+## Licenses
+
+Museum data is from Ibram's Cadastro Nacional de Museus. Wikidata content is CC0. Wikipedia summaries are CC BY-SA 4.0 and link to their articles. Photos from Wikimedia Commons keep their own licenses, shown next to each photo. Map data © OpenStreetMap contributors (ODbL).

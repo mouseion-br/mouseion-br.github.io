@@ -548,9 +548,30 @@
     const museusVisitados = new Set(visitas.map(v => v.museu)).size;
     const municipios = new Set(visitas.filter(v => v.municipio).map(v => `${v.municipio}/${v.uf}`)).size;
     const ufs = new Set(visitas.map(v => v.uf).filter(Boolean)).size;
-    $('#livro-resumo').textContent = visitas.length
-      ? `${numero(visitas.length)} ${visitas.length === 1 ? 'registro' : 'registros'} · ${museusVisitados} ${museusVisitados === 1 ? 'museu' : 'museus'} · ${municipios} ${municipios === 1 ? 'município' : 'municípios'} · ${ufs} de 27 UFs`
-      : 'Nenhum registro ainda. Abra a ficha de um museu e use “Registrar visita”.';
+    $('#livro-resumo').textContent = visitas.length ? '' : 'Nenhum registro ainda. Abra a ficha de um museu e use “Registrar visita”.';
+
+    const painel = $('#stats-livro');
+    if (visitas.length) {
+      const notas = visitas.filter(v => v.nota > 0).map(v => v.nota);
+      const media = notas.length ? notas.reduce((a, b) => a + b, 0) / notas.length : null;
+      const anoFreq = {};
+      visitas.map(v => v.data?.slice(0, 4)).filter(Boolean).forEach(a => anoFreq[a] = (anoFreq[a] || 0) + 1);
+      const anoTop = Object.entries(anoFreq).sort((a, b) => b[1] - a[1])[0];
+      const stats = [
+        { valor: numero(visitas.length), label: visitas.length === 1 ? 'visita' : 'visitas' },
+        { valor: numero(museusVisitados), label: museusVisitados === 1 ? 'museu' : 'museus' },
+        { valor: numero(municipios), label: municipios === 1 ? 'município' : 'municípios' },
+        { valor: `${ufs} de 27`, label: 'UFs' },
+        ...(media !== null ? [{ valor: media.toFixed(1).replace('.', ','), label: 'nota média' }] : []),
+        ...(anoTop ? [{ valor: anoTop[0], label: 'ano mais ativo' }] : []),
+      ];
+      painel.innerHTML = stats.map(st =>
+        `<div class=”stat”><span class=”stat-valor”>${st.valor}</span><span class=”stat-label”>${st.label}</span></div>`
+      ).join('');
+      painel.hidden = false;
+    } else {
+      painel.hidden = true;
+    }
     renderCarimbos();
 
     $('#registros').innerHTML = visitas.length
@@ -630,6 +651,22 @@
   $('#form-visita').addEventListener('submit', salvarVisita);
   $('#visita-excluir').addEventListener('click', excluirVisita);
   $('#exportar').addEventListener('click', () => S.exportFile(estado));
+  $('#exportar-csv').addEventListener('click', () => {
+    const visitas = [...estado.visitas].sort((a, b) => a.n - b.n);
+    const cab = ['Nº', 'Data', 'Museu', 'Município', 'UF', 'Nota', 'Observações'];
+    const linhas = visitas.map(v =>
+      [v.n, v.data || '', v.nome, v.municipio, v.uf, v.nota || '', v.obs]
+        .map(c => `"${String(c).replace(/"/g, '""')}"`)
+        .join(',')
+    );
+    const csv = '\uFEFF' + [cab.join(','), ...linhas].join('\r\n');
+    const url = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `mouseion-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  });
   $('#importar').addEventListener('change', async evento => {
     const arquivo = evento.target.files[0];
     if (!arquivo) return;
@@ -678,9 +715,12 @@
     renderCatalogo();
 
     const link = location.hash.match(/^#museu\/(\w+)$/);
-    if (link) abrirFicha(link[1]);
+    if (link) {
+      // rAF garante que o DOM do catálogo já foi pintado antes de abrir o diálogo.
+      requestAnimationFrame(() => abrirFicha(link[1]));
+    }
     // O catálogo muda a altura da página ao carregar; refaz o salto para a âncora.
-    else if (/^#[a-z]+$/.test(location.hash)) document.querySelector(location.hash)?.scrollIntoView();
+    else if (/^#[a-z]+$/.test(location.hash)) requestAnimationFrame(() => document.querySelector(location.hash)?.scrollIntoView());
   }
 
   iniciar();

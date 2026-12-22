@@ -391,6 +391,23 @@ h2 {
 .col-museu { font-weight: 600; }
 .col-obs { max-width: 340px; color: var(--grafite); }
 
+.stats-livro {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 1px;
+  margin-bottom: 28px;
+  border: 1px solid var(--fio);
+  background: var(--fio);
+}
+.stat {
+  display: grid;
+  gap: 4px;
+  padding: 14px 16px;
+  background: var(--papel);
+}
+.stat-valor { font: 700 26px/1 var(--mono); color: var(--tinta); }
+.stat-label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--grafite); }
+
 .arquivo { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 16px; }
 
 /* quero visitar */

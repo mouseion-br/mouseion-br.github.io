@@ -393,7 +393,7 @@ h2 {
 
 .stats-livro {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
   gap: 1px;
   margin-bottom: 28px;
   border: 1px solid var(--fio);
@@ -405,7 +405,7 @@ h2 {
   padding: 14px 16px;
   background: var(--papel);
 }
-.stat-valor { font: 700 26px/1 var(--mono); color: var(--tinta); }
+.stat-valor { white-space: nowrap; font: 700 26px/1 var(--mono); color: var(--tinta); }
 .stat-label { font-size: 11px; font-weight: 600; letter-spacing: .08em; text-transform: uppercase; color: var(--grafite); }
 
 .arquivo { display: flex; flex-wrap: wrap; gap: 6px 22px; margin-top: 16px; }

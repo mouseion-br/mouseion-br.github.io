@@ -566,7 +566,7 @@
         ...(anoTop ? [{ valor: anoTop[0], label: 'ano mais ativo' }] : []),
       ];
       painel.innerHTML = stats.map(st =>
-        `<div class=”stat”><span class=”stat-valor”>${st.valor}</span><span class=”stat-label”>${st.label}</span></div>`
+        `<div class="stat"><span class="stat-valor">${st.valor}</span><span class="stat-label">${st.label}</span></div>`
       ).join('');
       painel.hidden = false;
     } else {

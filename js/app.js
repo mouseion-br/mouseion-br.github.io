@@ -73,7 +73,7 @@
     clearTimeout(envio);
     envio = setTimeout(() => Sync.enviar(estado).catch(erro => {
       console.warn(erro);
-      aviso('Não foi possível sincronizar. Os dados continuam salvos neste aparelho.');
+      aviso('Falha ao sincronizar. Os dados continuam salvos neste aparelho.');
     }), 800);
   }
 
@@ -81,14 +81,14 @@
 
   function renderConta() {
     const textos = {
-      entrar: 'Entre para guardar o livro de visitas e a lista na sua conta e tê-los iguais em todos os seus aparelhos.',
-      criar: 'Crie uma conta para guardar o livro de visitas e a lista e tê-los iguais em todos os seus aparelhos. A senha deve ter ao menos 8 caracteres.',
-      nova: 'Escolha a nova senha, com ao menos 8 caracteres.'
+      entrar: 'Com uma conta, o livro de visitas e a lista ficam salvos e aparecem em qualquer aparelho.',
+      criar: 'A senha precisa ter pelo menos 8 caracteres.',
+      nova: 'Escolha a nova senha, com pelo menos 8 caracteres.'
     };
     const logado = !!conta && modo !== 'nova';
     $('#conta-botao').textContent = conta ? 'Conta' : 'Entrar';
     $('#conta-titulo').textContent = logado ? 'Sua conta' : modo === 'criar' ? 'Criar conta' : modo === 'nova' ? 'Nova senha' : 'Entrar';
-    $('#conta-texto').textContent = logado ? `Conectado como ${conta.email}. Seus dados são sincronizados automaticamente.` : textos[modo];
+    $('#conta-texto').textContent = logado ? `Conta: ${conta.email}. O livro e a lista são salvos aqui automaticamente.` : textos[modo];
     const semEmail = logado || modo === 'nova';
     $('#conta-campo-email').hidden = semEmail;
     $('#conta-email').required = !semEmail;
@@ -105,11 +105,11 @@
 
   function mensagemErro(erro) {
     const m = String(erro?.message || '').toLowerCase();
-    if (erro?.status === 429 || m.includes('rate limit')) return 'Muitos pedidos. Espere alguns minutos e tente de novo.';
+    if (erro?.status === 429 || m.includes('rate limit')) return 'Muitas tentativas. Espere um pouco e tente de novo.';
     if (m.includes('invalid login')) return 'E-mail ou senha incorretos.';
-    if (m.includes('not confirmed')) return 'Confirme seu e-mail pelo link que enviamos antes de entrar.';
-    if (m.includes('password')) return 'Senha recusada. Use ao menos 8 caracteres.';
-    return 'Não foi possível concluir. Tente de novo.';
+    if (m.includes('not confirmed')) return 'Confirme o e-mail pelo link que enviamos antes de entrar.';
+    if (m.includes('password')) return 'Senha recusada. Use pelo menos 8 caracteres.';
+    return 'Não deu certo. Tente de novo.';
   }
 
   /* No primeiro uso da conta neste aparelho, junta local e remoto; depois, o remoto é a fonte. */
@@ -126,7 +126,7 @@
       if (primeira) await Sync.enviar(estado);
     } catch (erro) {
       console.warn(erro);
-      aviso('Não foi possível sincronizar agora.');
+      aviso('Falha ao sincronizar.');
     }
   }
 
@@ -142,8 +142,8 @@
         return;
       }
       renderConta();
-      if (conta) { aviso('Você entrou.'); await reconciliar(); }
-      else aviso('Você saiu da conta.');
+      if (conta) { aviso('Entrou na conta.'); await reconciliar(); }
+      else aviso('Saiu da conta.');
     });
     renderConta();
     if (conta) reconciliar();
@@ -153,10 +153,10 @@
     $('#conta-alternar').addEventListener('click', () => { modo = modo === 'criar' ? 'entrar' : 'criar'; renderConta(); });
     $('#conta-esqueci').addEventListener('click', async () => {
       const email = $('#conta-email').value.trim();
-      if (!email) { $('#conta-email').focus(); return aviso('Informe o e-mail para receber o link.'); }
+      if (!email) { $('#conta-email').focus(); return aviso('Digite o e-mail para receber o link.'); }
       try {
         await Sync.recuperar(email);
-        aviso('Se o e-mail tiver conta, o link de recuperação foi enviado.');
+        aviso('Se esse e-mail tiver conta, o link para trocar a senha foi enviado.');
       } catch (erro) {
         console.warn(erro);
         aviso(mensagemErro(erro));
@@ -178,7 +178,7 @@
         } else if (modo === 'criar') {
           const entrou = await Sync.criarConta(email, senha);
           $('#dialogo-conta').close();
-          aviso(entrou ? 'Conta criada.' : 'Conta criada. Confirme seu e-mail pelo link que enviamos.');
+          aviso(entrou ? 'Conta criada.' : 'Conta criada. Falta confirmar o e-mail pelo link que enviamos.');
         } else {
           await Sync.entrar(email, senha);
           $('#dialogo-conta').close();

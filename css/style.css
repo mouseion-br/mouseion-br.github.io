@@ -544,10 +544,14 @@ details.ficha-descricao[open] summary { margin-bottom: 6px; }
 .ficha-visitas button { padding: 2px 0; border: 0; background: none; font: 14px var(--mono); color: var(--carimbo); text-decoration: underline; cursor: pointer; }
 .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; margin-top: 22px; }
 
-/* registro de visita */
+/* registro de visita e conta */
 .dialogo-visita { width: min(480px, calc(100% - 24px)); }
-#form-visita { display: grid; gap: 16px; padding: 26px 28px; }
-#form-visita h2 { margin-top: -10px; padding-right: 30px; font-size: 24px; }
+#form-visita, #form-conta { display: grid; gap: 16px; padding: 26px 28px; }
+#form-visita h2, #form-conta h2 { margin-top: -10px; padding-right: 30px; font-size: 24px; }
+#conta-texto { font-size: 14px; line-height: 1.5; color: var(--grafite); }
+#form-conta .acoes { margin-top: 4px; }
+.topo nav .botao-texto { padding: 0; font: inherit; text-decoration: none; }
+.topo nav .botao-texto:hover { text-decoration: underline; text-underline-offset: 4px; }
 #visita-numero { font-family: var(--mono); font-size: 13px; letter-spacing: 0; text-transform: none; color: var(--carimbo); }
 .notas { display: flex; border: 1px solid var(--tinta); width: max-content; }
 .notas label { position: relative; cursor: pointer; }
